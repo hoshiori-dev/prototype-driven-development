@@ -38,6 +38,7 @@ ATTRIBUTION_RE = re.compile(
 LOCAL_PATH_RE = re.compile(
     r"(?:(?<![A-Za-z0-9_])/(?:home|Users)/[A-Za-z0-9._-]+/|C:\\\\Users\\\\[A-Za-z0-9._-]+\\\\)"
 )
+HOST_HOME = str(Path.home())
 PRIVATE_EMAIL_RE = re.compile(
     r"[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|example\.com|example\.org)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 )
@@ -67,11 +68,21 @@ class Finding:
 def scan_text(source: str, text: str) -> list[Finding]:
     """Scan one named text payload for disallowed publication patterns."""
     findings: list[Finding] = []
+    is_patch = source.endswith(".patch") or source == "diff"
+    current_file = ""
     for lineno, raw in enumerate(text.splitlines(), start=1):
-        if raw.startswith("-") and source.endswith(".patch"):
-            # Skip deleted lines in unified diffs; flag only added/context lines.
+        if is_patch and raw.startswith("diff --git "):
+            parts = raw.split(" b/", 1)
+            current_file = parts[1].strip() if len(parts) == 2 else ""
             continue
-        if PLACEHOLDER_RE.search(raw) or CONFIGURE_MARKER in raw:
+        if is_patch and raw.startswith(("--- ", "+++ ", "@@ ", "index ", "-")):
+            # Only inspect added lines ('+...') inside unified diffs.
+            continue
+        line_text = raw[1:] if (is_patch and raw.startswith("+")) else raw
+        is_test_or_validator = current_file.startswith("tests/") or current_file in {
+            "scripts/check_plugin.py",
+        }
+        if PLACEHOLDER_RE.search(line_text) or CONFIGURE_MARKER in line_text:
             findings.append(
                 Finding(
                     source,
@@ -80,7 +91,26 @@ def scan_text(source: str, text: str) -> list[Finding]:
                     "unreplaced template marker found",
                 )
             )
-        if ATTRIBUTION_RE.search(raw):
+        if HOST_HOME in line_text:
+            findings.append(
+                Finding(source, lineno, "local-path", "host home directory path leaked")
+            )
+        elif LOCAL_PATH_RE.search(line_text) and not is_test_or_validator:
+            findings.append(
+                Finding(
+                    source, lineno, "local-path", "machine-specific home path leaked"
+                )
+            )
+        if re.search(rf"(?i){re.escape(CO_AUTHOR_PREFIX)}", line_text):
+            findings.append(
+                Finding(
+                    source,
+                    lineno,
+                    "ai-attribution",
+                    "Co-authored attribution trailer is not allowed",
+                )
+            )
+        elif ATTRIBUTION_RE.search(line_text) and not is_test_or_validator:
             findings.append(
                 Finding(
                     source,
@@ -89,13 +119,7 @@ def scan_text(source: str, text: str) -> list[Finding]:
                     "AI/tool attribution is not allowed",
                 )
             )
-        if LOCAL_PATH_RE.search(raw):
-            findings.append(
-                Finding(
-                    source, lineno, "local-path", "machine-specific home path leaked"
-                )
-            )
-        if INTERNAL_REF_RE.search(raw):
+        if INTERNAL_REF_RE.search(line_text) and not is_test_or_validator:
             findings.append(
                 Finding(
                     source,
@@ -104,13 +128,8 @@ def scan_text(source: str, text: str) -> list[Finding]:
                     "internal harness reference leaked",
                 )
             )
-        # Allow legitimate package/schema/maintainer metadata emails only if noreply/example;
-        # flag raw personal emails in PR metadata and commits.
-        if (
-            source != "diff"
-            and not source.endswith(".patch")
-            and PRIVATE_EMAIL_RE.search(raw)
-        ):
+        # Flag raw personal emails in PR metadata and commit messages.
+        if not is_patch and PRIVATE_EMAIL_RE.search(line_text):
             findings.append(
                 Finding(
                     source, lineno, "personal-email", "non-noreply email address found"
