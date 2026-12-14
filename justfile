@@ -99,8 +99,12 @@ secrets-commits range="":
 pre-commit:
     pre-commit run --all-files
 
-# Fast verification subset (generated manifests, internal markers, ruff lint/format, plugin validation, unit tests).
-check-fast: (gen "--check") (mark-internal-skills "--check") lint validate test
+# Validate harness links, knowledge reachability, required paths, and entrypoint budget.
+harness-check:
+    uv run --no-project --python 3.12 scripts/check_harness.py --root .
+
+# Fast verification subset (generated manifests, internal markers, ruff, validate, harness, tests).
+check-fast: (gen "--check") (mark-internal-skills "--check") lint validate harness-check test
 
 # Full verification suite (fast checks, deterministic dist archives, archive check, secret scan).
 check: check-fast dist dist-check secrets

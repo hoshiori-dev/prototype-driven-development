@@ -7,7 +7,7 @@ checking CI failures, syncing labels, or inspecting GitHub issue/PR conventions.
 
 - Bug reports, feature requests, and planned tasks use `.github/ISSUE_TEMPLATE/{bug,feature,task}.yml`; blank issues are disabled and security reports route to private GitHub Security Advisories (`.github/ISSUE_TEMPLATE/config.yml`).
 - Committed label taxonomy lives in `.github/labels.json`:
-  - `type:bug`, `type:feature`, `type:task`
+  - `type:bug`, `type:feature`, `type:task`, `type:harness-drift`
   - `area:core`, `area:harness`, `area:docs`
 - `.github/workflows/labels.yml` syncs `.github/labels.json` on pushes to `main`. Agents may run `just labels` (dry-run) freely; `--apply` requires human approval.
 

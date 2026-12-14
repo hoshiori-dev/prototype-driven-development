@@ -20,9 +20,9 @@ Internal maintainer guide for keeping `prototype-driven-development` manifests, 
 ## Workflow
 
 1. **Manifest or client scope updates**: Edit `plugin.json` (or `scripts/clients.py`), run `just gen`, and update `.agents/knowledge/client-matrix.md` and `compatibility-watch.md`.
-2. **Skill or script updates**: Follow `.agents/knowledge/skill-quality.md`, `plugin-architecture.md`, and `spec-workflow.md`. Update Tier 1/2 specs under `specs/skill/` and unit tests under `tests/scripts/`.
+2. **Skill or script updates**: Follow `.agents/knowledge/skill-quality.md`, `plugin-architecture.md`, and `spec-workflow.md`. Update Tier 1/2 specs under `openspec/specs/skill/` and unit tests under `tests/scripts/`.
 3. **Internal tool upgrades**: After any SDD or skill-scaffolding tool update, run `just mark-internal-skills` so `.agents/skills/*` keeps `metadata.internal: "true"`.
-4. **Verify & review**: Run `just check` (includes `gen --check`, `mark-internal-skills --check`, `lint`, `validate`, `test`, `dist`, `dist-check`, `secrets`), `just version-check`, and follow `.agents/knowledge/review.md` for clean-context review before release.
+4. **Verify & review**: Run `just check` (includes `gen --check`, `mark-internal-skills --check`, `lint`, `validate`, `harness-check`, `test`, `dist`, `dist-check`, `secrets`), `just spec-check`, `just version-check`, and follow `.agents/knowledge/review.md` for clean-context review before release.
 
 ## Gotchas
 

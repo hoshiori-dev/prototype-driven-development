@@ -38,6 +38,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: harness-check
+        name: harness invariants and links pass (just harness-check)
+        entry: just harness-check
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: ruff-check
         name: ruff check (Python scripts and tests)
         entry: uvx ruff@0.15.0 check --extend-select BLE001,S110

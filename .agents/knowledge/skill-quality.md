@@ -24,7 +24,7 @@ Read this when editing any file under `skills/` or adding a bundled Python scrip
 - Body length <= 500 lines; required sections: `# <Title>` (H1), `## Rules on every step`, and `## Gotchas`.
 - Attach checkable `Done when:` criteria only where premature exit or shallow sweeps would break a step; never attach one to trivial atomic actions.
 - Every file in `references/` and `scripts/` is linked from `SKILL.md` with its exact load condition (`Read references/x.md when ...`). Never cite cross-skill `../<other>/scripts/` paths or `${PLUGIN_ROOT}` in `SKILL.md` or `references/`.
-- Forbidden tokens in shipped skills: `${PLUGIN_ROOT}`, `/home/`, `/Users/`, `/workspaces/`, sibling plugin names (`harness-md`, `superpowers`), and client-specific tool names (`invoke_subagent`, `ask_question`, `AskUserQuestion`, `Agent(`).
+- Forbidden tokens in shipped skills: `${PLUGIN_ROOT}`, `/home/`, `/Users/`, `/workspaces/`, sibling or external plugin names, and client-specific tool names.
 - **Three-pass pruning** on every edit: (1) deduplicate across `SKILL.md`, `references/`, and `--help`; (2) remove stale or off-scope sediment; (3) delete mid-tier no-op filler whole while keeping rare-branch safety guardrails.
 
 ## Script Hygiene (`skills/*/scripts/*.py`)

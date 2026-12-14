@@ -12,6 +12,7 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import check_harness  # noqa: E402
 import check_pr  # noqa: E402
 import check_publish  # noqa: E402
 import run_log_digest  # noqa: E402
@@ -253,3 +254,25 @@ def test_spec_changes_check_and_archive_guards(tmp_path: Path, monkeypatch) -> N
 
     # Invalid change name rejects cleanly with exit 2
     assert spec_changes.main(["--root", str(repo), "archive", "../escape"]) == 2
+
+
+def test_check_harness_passes_repo_and_flags_broken_link(tmp_path: Path) -> None:
+    assert check_harness.main(["--root", str(REPO_ROOT)]) == 0
+
+    bad = tmp_path / "bad_harness"
+    bad.mkdir()
+    (bad / "justfile").write_text("check:\n\techo ok\n", encoding="utf-8")
+    (bad / ".agents" / "knowledge").mkdir(parents=True)
+    for skill_name in ("pdd-plugin-maintenance", "github-project-workflow"):
+        sdir = bad / ".agents" / "skills" / skill_name
+        sdir.mkdir(parents=True)
+        (sdir / "SKILL.md").write_text(
+            f'---\nname: {skill_name}\ndescription: Demo.\nmetadata:\n  internal: "true"\n---\n# Demo\n',
+            encoding="utf-8",
+        )
+    (bad / ".claude").mkdir(parents=True)
+    (bad / "AGENTS.md").write_text(
+        "# Demo\n\nSee `.agents/knowledge/missing.md` and `just missing`.\n",
+        encoding="utf-8",
+    )
+    assert check_harness.main(["--root", str(bad)]) == 1

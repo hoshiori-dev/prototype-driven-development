@@ -71,4 +71,4 @@ EOF
 
 Applied via `just labels --apply` from `.github/labels.json`:
 
-- `type:bug`, `type:feature`, `type:task`, `area:core`, `area:harness`, `area:docs` (`create: []`, `update: []` verified against live GitHub API; legacy default labels preserved outside `.github/labels.json`).
+- `type:bug`, `type:feature`, `type:task`, `type:harness-drift`, `area:core`, `area:harness`, `area:docs` (`create: []`, `update: []` verified against live GitHub API; legacy default labels preserved outside `.github/labels.json`).

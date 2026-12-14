@@ -68,10 +68,22 @@ jobs:
           openspec: "true"
       - run: just spec-check
 
+  harness:
+    name: checks / harness
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tools
+      - run: just harness-check
+
   gate:
     name: checks / gate
     if: always()
-    needs: [check-fast, dist, version, spec]
+    needs: [check-fast, dist, version, spec, harness]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded
@@ -79,7 +91,7 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS"
-          if printf '%s' "$RESULTS" | grep -Eq '"result": *"(failure|cancelled)"'; then
-            echo "::error::A required job failed or was cancelled."
+          if printf '%s' "$RESULTS" | grep -Eq '"result": *"(failure|cancelled|skipped)"'; then
+            echo "::error::A required job failed, was cancelled, or was skipped."
             exit 1
           fi

@@ -1,4 +1,4 @@
-Read this when updating OpenSpec specifications or active changes, changing shipped skill behavior or script CLI contracts, running `just spec-*` recipes, or preparing a change for review and archival.
+Read this when updating OpenSpec specifications or active changes, changing shipped skill behavior or script CLI contracts, running `just spec-check` or `just spec-status`, or preparing a change for review and archival.
 
 # Specification Workflow
 

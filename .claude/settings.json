@@ -14,6 +14,7 @@
       "Bash(just fmt)",
       "Bash(just lint)",
       "Bash(just validate)",
+      "Bash(just harness-check)",
       "Bash(just client-footprint*)",
       "Bash(just test)",
       "Bash(just test-file*)",

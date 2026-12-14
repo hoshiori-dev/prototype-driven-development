@@ -2,6 +2,7 @@
   {"name": "type:bug", "color": "d73a4a", "description": "Observed behaviour differs from what is intended"},
   {"name": "type:feature", "color": "0e8a16", "description": "A new or changed capability"},
   {"name": "type:task", "color": "1d76db", "description": "Planned work with an agreed outcome"},
+  {"name": "type:harness-drift", "color": "fbca04", "description": "Harness rules, docs, or checks drifted from repository code"},
   {"name": "area:core", "color": "c5def5", "description": "Shipped skills, plugin manifest, and bundled scripts"},
   {"name": "area:harness", "color": "c5def5", "description": "Repository harness, CI workflows, specs, and checks"},
   {"name": "area:docs", "color": "c5def5", "description": "Documentation and knowledge files"}

@@ -5,6 +5,7 @@ prefix_rule(pattern = ["just", "mark-internal-skills"], decision = "allow", just
 prefix_rule(pattern = ["just", "fmt"], decision = "allow", justification = "Format local Python files.")
 prefix_rule(pattern = ["just", "lint"], decision = "allow", justification = "Lint and check formatting of local Python files.")
 prefix_rule(pattern = ["just", "validate"], decision = "allow", justification = "Run plugin, skill, and manifest static validation.")
+prefix_rule(pattern = ["just", "harness-check"], decision = "allow", justification = "Run harness link, reachability, and budget checks.")
 prefix_rule(pattern = ["just", "client-footprint"], decision = "allow", justification = "Inspect registered client file footprint.")
 prefix_rule(pattern = ["just", "test"], decision = "allow", justification = "Run unit tests.")
 prefix_rule(pattern = ["just", "test-file"], decision = "allow", justification = "Run scoped unit test files.")
