@@ -1,6 +1,7 @@
 # Pull request validation and OpenSpec archive readiness gate.
 # Zero write permissions and zero secrets: processes untrusted PR title/body via env vars.
-# No job-level `if:` on required jobs so skipped jobs can never satisfy GitHub Rulesets.
+# Uses a dynamic job name (checks / awaiting-archive vs checks / spec-archived) with no job-level
+# `if:` so draft or unarchived PRs stay green without letting a `skipped` job satisfy GitHub Rulesets.
 name: pr
 
 on:
@@ -52,11 +53,13 @@ jobs:
             --author "$PR_AUTHOR" \
             $draft_flag
 
-  spec-archived:
-    name: checks / spec-archived
+  archive-verdict:
+    name: pr / archive-verdict
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      archived: ${{ steps.verdict.outputs.archived }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,12 +69,42 @@ jobs:
           pre-commit: "false"
           openspec: "false"
           betterleaks: "false"
-      - name: Verify pull request is ready and zero unarchived OpenSpec changes remain
+      - id: verdict
+        name: Check whether OpenSpec changes remain unarchived
         env:
           PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
+          set -euo pipefail
           if [ "$PR_DRAFT" = "true" ]; then
-            echo "Draft pull request: waiting until ready for review and OpenSpec changes are archived." >&2
+            echo "Draft pull request: withholding checks / spec-archived until ready for review."
+            echo "archived=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status=0
+          uv run --no-project --python 3.12 scripts/spec_changes.py check --all --no-validate --full > "$RUNNER_TEMP/verdict.json" || status=$?
+          cat "$RUNNER_TEMP/verdict.json"
+          verdict=$(jq -r '.verdict // ""' "$RUNNER_TEMP/verdict.json")
+          if [ "$status" -eq 0 ] && [ "$verdict" = "pass" ]; then
+            echo "archived=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -eq 1 ] && [ "$verdict" = "awaiting-archive" ]; then
+            echo "::warning::Unarchived OpenSpec change(s) remain; withholding checks / spec-archived."
+            echo "archived=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::spec_changes.py check failed unexpectedly (exit=$status, verdict=$verdict)."
             exit 1
           fi
-          uv run --no-project --python 3.12 scripts/spec_changes.py check --all --no-validate
+
+  spec-archived:
+    name: ${{ needs.archive-verdict.outputs.archived == 'true' && 'checks / spec-archived' || 'checks / awaiting-archive' }}
+    needs: [archive-verdict]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          ARCHIVED: ${{ needs.archive-verdict.outputs.archived }}
+        run: |
+          if [ "$ARCHIVED" = "true" ]; then
+            echo "No unarchived OpenSpec changes remain in openspec/changes/."
+          else
+            echo "Waiting for PR readiness and OpenSpec change archival (checks / spec-archived is intentionally withheld)."
+          fi
