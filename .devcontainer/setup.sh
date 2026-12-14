@@ -23,7 +23,7 @@ if command -v pre-commit >/dev/null 2>&1 && [[ -f .pre-commit-config.yaml ]]; th
   pre-commit install
 fi
 
-for cmd in uv just betterleaks openspec gh; do
+for cmd in uv just betterleaks openspec pre-commit gh git; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "warning: optional or devcontainer tool '$cmd' not found on PATH; rebuild devcontainer or install it." >&2
   fi

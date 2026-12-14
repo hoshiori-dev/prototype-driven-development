@@ -4,9 +4,14 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set positional-arguments
 
 export UV_PYTHON_PREFERENCE := "only-managed"
+export CI := "true"
 export PAGER := "cat"
 export GIT_PAGER := "cat"
 export GIT_TERMINAL_PROMPT := "0"
+export OPENSPEC_NO_UPDATE_CHECK := "1"
+export OPENSPEC_TELEMETRY := "0"
+export DO_NOT_TRACK := "1"
+export NO_COLOR := "1"
 
 # Pinned tool versions run through uv/uvx.
 ruff_version := "0.15.0"
