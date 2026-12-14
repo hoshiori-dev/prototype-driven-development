@@ -21,6 +21,10 @@ default:
 gen *flags:
     uv run --no-project --python 3.12 scripts/gen_manifests.py "$@"
 
+# Ensure every internal skill under .agents/skills/ declares metadata.internal: "true".
+mark-internal-skills *flags:
+    uv run --no-project --python 3.12 scripts/mark_internal_skills.py "$@"
+
 # Format repo Python scripts, tests, and shipped skill scripts.
 fmt:
     uvx ruff@{{ ruff_version }} format scripts/ tests/
@@ -36,6 +40,10 @@ lint:
 validate:
     uv run --no-project --python 3.12 scripts/check_plugin.py
 
+# Print paths owned by a registered client (claude-code | codex | antigravity).
+client-footprint id:
+    uv run --no-project --python 3.12 scripts/check_plugin.py --footprint "$1"
+
 # Run pytest unit tests under tests/scripts/.
 test:
     PYTHONDONTWRITEBYTECODE=1 uv run --no-project --python 3.12 --with pytest=={{ pytest_version }} pytest -q -p no:cacheprovider tests/scripts/
@@ -43,6 +51,32 @@ test:
 # Build deterministic release archives (.zip, .tar.gz, .sha256) into dist/.
 dist *flags:
     uv run --no-project --python 3.12 scripts/build_dist.py "$@"
+
+# Validate built dist/ archives, SHA-256 checksums, entry allowlists, and packaged README links.
+dist-check:
+    uv run --no-project --python 3.12 scripts/check_dist.py
+
+# Check that plugin.json#version is valid SemVer 2.0.0 and monotonic against base and release tags.
+version-check base="main":
+    uv run --no-project --python 3.12 scripts/check_version.py --base "$1"
+
+# Decide whether HEAD should publish a release (`--before <sha>` or `--dispatch`).
+release-plan *flags:
+    uv run --no-project --python 3.12 scripts/release_plan.py "$@"
+
+# Refresh the vendored Agent Plugins v1.0.0 JSON schema.
+schemas-update:
+    curl -sfL "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json" -o "scripts/schemas/agent-plugins/1.0.0/plugin.schema.json"
+
+# Print installed toolchain and optional client CLI versions.
+versions:
+    uv --version
+    just --version
+    git --version
+    openspec --version
+    betterleaks version
+    gh --version | head -n 1
+    @for cli in claude codex agy; do if command -v "$cli" >/dev/null 2>&1; then "$cli" --version 2>/dev/null | head -n 1 || echo "$cli: installed"; else echo "$cli: not installed"; fi; done
 
 # Secret scan of the working tree.
 secrets:
@@ -56,11 +90,11 @@ secrets-commits range="":
 pre-commit:
     pre-commit run --all-files
 
-# Fast verification subset (generated manifests, ruff lint/format, plugin validation, unit tests).
-check-fast: (gen "--check") lint validate test
+# Fast verification subset (generated manifests, internal markers, ruff lint/format, plugin validation, unit tests).
+check-fast: (gen "--check") (mark-internal-skills "--check") lint validate test
 
-# Full verification suite (fast checks, deterministic dist archives, secret scan).
-check: check-fast dist secrets
+# Full verification suite (fast checks, deterministic dist archives, archive check, secret scan).
+check: check-fast dist dist-check secrets
 
 # Remove build and cache artifacts.
 clean:

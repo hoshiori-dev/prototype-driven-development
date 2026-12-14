@@ -13,6 +13,12 @@ from pathlib import Path
 import re
 import sys
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from clients import all_generated_files  # noqa: E402
+
 SCHEMA_URL = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 PORTABLE_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 ALLOWED_TOP_KEYS = frozenset(
@@ -202,6 +208,16 @@ def main(argv: list[str] | None = None) -> int:
     if gen_errors:
         for err in gen_errors:
             print(f"error: {err}", file=sys.stderr)
+        return 1
+
+    registered_files = all_generated_files()
+    missing_from_registry = sorted(set(expected.keys()) - set(registered_files))
+    if missing_from_registry:
+        print(
+            "error: generated files not declared in scripts/clients.py: "
+            + ", ".join(missing_from_registry),
+            file=sys.stderr,
+        )
         return 1
 
     sorted_paths = sorted(expected.keys())

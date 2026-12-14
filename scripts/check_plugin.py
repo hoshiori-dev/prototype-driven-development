@@ -17,12 +17,18 @@ import re
 import stat
 import sys
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from clients import all_generated_files, client_by_id, client_footprint  # noqa: E402
+from semver import SEMVER_RE  # noqa: E402
+
 SCHEMA_URL = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+VENDORED_SCHEMA_REL = "scripts/schemas/agent-plugins/1.0.0/plugin.schema.json"
 PORTABLE_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-SEMVER_RE = re.compile(
-    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
-)
+CROSS_SKILL_SCRIPT_RE = re.compile(r"\.\./[a-z0-9-]+/scripts/")
 ALLOWED_TOP_KEYS = frozenset(
     {
         "$schema",
@@ -86,6 +92,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--json",
         action="store_true",
         help="Emit machine-readable JSON output on stdout.",
+    )
+    parser.add_argument(
+        "--footprint",
+        default=None,
+        help="Print repository paths owned by a target client (claude-code | codex | antigravity) and exit.",
     )
     return parser.parse_args(argv)
 
@@ -314,6 +325,44 @@ def check_plugin_manifest(repo: Path, findings: list[Finding]) -> None:
         return
 
     unknown = sorted(set(manifest.keys()) - ALLOWED_TOP_KEYS)
+    vendored_schema_path = repo / VENDORED_SCHEMA_REL
+    schema_const = SCHEMA_URL
+    if (
+        repo / "scripts" / "check_plugin.py"
+    ).is_file() and not vendored_schema_path.is_file():
+        findings.append(
+            Finding(
+                file=VENDORED_SCHEMA_REL,
+                rule="vendored-schema-missing",
+                message="vendored Agent Plugins v1.0.0 JSON schema is missing.",
+                fix="restore scripts/schemas/agent-plugins/1.0.0/plugin.schema.json (or run `just schemas-update`).",
+            )
+        )
+    elif vendored_schema_path.is_file():
+        try:
+            schema_doc = json.loads(vendored_schema_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            findings.append(
+                Finding(
+                    file=VENDORED_SCHEMA_REL,
+                    rule="vendored-schema-invalid",
+                    message=f"vendored JSON schema is invalid: {exc}",
+                    fix="fix or re-download scripts/schemas/agent-plugins/1.0.0/plugin.schema.json.",
+                )
+            )
+        else:
+            props = (
+                schema_doc.get("properties") if isinstance(schema_doc, dict) else None
+            )
+            if isinstance(props, dict):
+                schema_keys = frozenset(props.keys())
+                unknown = sorted(set(manifest.keys()) - schema_keys)
+                schema_prop = props.get("$schema")
+                if isinstance(schema_prop, dict) and isinstance(
+                    schema_prop.get("const"), str
+                ):
+                    schema_const = schema_prop["const"]
+
     if unknown:
         findings.append(
             Finding(
@@ -324,13 +373,13 @@ def check_plugin_manifest(repo: Path, findings: list[Finding]) -> None:
             )
         )
 
-    if manifest.get("$schema") != SCHEMA_URL:
+    if manifest.get("$schema") != schema_const:
         findings.append(
             Finding(
                 file="plugin.json",
                 rule="plugin-manifest-schema",
-                message=f'$schema must equal "{SCHEMA_URL}".',
-                fix=f'set "$schema": "{SCHEMA_URL}".',
+                message=f'$schema must equal "{schema_const}".',
+                fix=f'set "$schema": "{schema_const}".',
             )
         )
 
@@ -469,6 +518,16 @@ def check_forbidden_strings(
                 continue
 
             for idx, line in enumerate(content.splitlines(), start=1):
+                if CROSS_SKILL_SCRIPT_RE.search(line):
+                    findings.append(
+                        Finding(
+                            file=rel,
+                            line=idx,
+                            rule="cross-skill-script-path",
+                            message="cross-skill script path '../<other>/scripts/' is forbidden.",
+                            fix="invoke only this skill's own scripts/<file> via skill-root relative paths and delegate across skills at the skill level.",
+                        )
+                    )
                 for needle in FORBIDDEN_EXACT:
                     if needle in line:
                         findings.append(
@@ -988,7 +1047,104 @@ def parse_justfile_recipes(justfile_path: Path) -> set[str]:
     return recipes
 
 
-def check_agents_and_internal_skills(repo: Path, findings: list[Finding]) -> None:
+def check_payload_isolation_and_symlinks(repo: Path, findings: list[Finding]) -> None:
+    if (repo / "CLAUDE.md").exists() or (repo / "CLAUDE.md").is_symlink():
+        findings.append(
+            Finding(
+                file="CLAUDE.md",
+                rule="competing-claude-md",
+                message="competing root CLAUDE.md alongside AGENTS.md is forbidden.",
+                fix="keep a single root AGENTS.md and remove root CLAUDE.md.",
+            )
+        )
+
+    if (repo / "agents").exists() or (repo / "agents").is_symlink():
+        findings.append(
+            Finding(
+                file="agents/",
+                rule="unexpected-root-agents",
+                message="root agents/ directory is forbidden in this Portable-Floor-Only plugin.",
+                fix="remove agents/ (plugin ships zero packaged agents).",
+            )
+        )
+
+    for entry in sorted(repo.iterdir()):
+        if entry.name.startswith("com.") and (entry.is_dir() or entry.is_symlink()):
+            findings.append(
+                Finding(
+                    file=f"{entry.name}/",
+                    rule="unexpected-client-dir",
+                    message=(
+                        f"client namespace directory '{entry.name}/' is not declared "
+                        "for this Portable-Floor-Only plugin."
+                    ),
+                    fix=f"remove {entry.name}/ or register hand-written client files in scripts/clients.py.",
+                )
+            )
+
+    payload_roots = [
+        "plugin.json",
+        "LICENSE",
+        "README.md",
+        *all_generated_files(),
+    ]
+    for rel in payload_roots:
+        p = repo / rel
+        if p.is_symlink():
+            findings.append(
+                Finding(
+                    file=rel,
+                    rule="payload-symlink",
+                    message=f"shipped payload path {rel} must not be a symlink.",
+                    fix=f"replace symlink {rel} with a regular file.",
+                )
+            )
+
+    skills_dir = repo / "skills"
+    if skills_dir.is_dir():
+        if skills_dir.is_symlink():
+            findings.append(
+                Finding(
+                    file="skills/",
+                    rule="payload-symlink",
+                    message="skills/ directory must not be a symlink.",
+                    fix="replace skills/ symlink with a real directory.",
+                )
+            )
+            return
+        for root_str, dirnames, filenames in os.walk(skills_dir, followlinks=False):
+            root_path = Path(root_str)
+            kept_dirs: list[str] = []
+            for dname in sorted(dirnames):
+                dpath = root_path / dname
+                if dpath.is_symlink():
+                    findings.append(
+                        Finding(
+                            file=dpath.relative_to(repo).as_posix(),
+                            rule="payload-symlink",
+                            message="symlink inside skills/ is forbidden.",
+                            fix="replace symlink with a regular file or directory.",
+                        )
+                    )
+                else:
+                    kept_dirs.append(dname)
+            dirnames[:] = kept_dirs
+            for fname in sorted(filenames):
+                fpath = root_path / fname
+                if fpath.is_symlink():
+                    findings.append(
+                        Finding(
+                            file=fpath.relative_to(repo).as_posix(),
+                            rule="payload-symlink",
+                            message="symlink inside skills/ is forbidden.",
+                            fix="replace symlink with a regular file.",
+                        )
+                    )
+
+
+def check_agents_and_internal_skills(
+    repo: Path, shipped_skills: list[str], findings: list[Finding]
+) -> None:
     agents_path = repo / "AGENTS.md"
     if not agents_path.is_file():
         findings.append(
@@ -1125,6 +1281,20 @@ def check_agents_and_internal_skills(repo: Path, findings: list[Finding]) -> Non
                 )
                 continue
             fm, _ = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+            fm_name = fm.get("name") if fm else None
+            if entry.name in shipped_skills or (
+                isinstance(fm_name, str) and fm_name in shipped_skills
+            ):
+                findings.append(
+                    Finding(
+                        file=rel,
+                        rule="skill-name-collision",
+                        message=(
+                            f"internal skill '{entry.name}' collides with a shipped skill name under skills/."
+                        ),
+                        fix="rename the internal skill so it never collides with shipped skills/.",
+                    )
+                )
             metadata = fm.get("metadata") if fm else None
             is_internal = (
                 isinstance(metadata, dict)
@@ -1148,11 +1318,37 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: --repo is not a directory: {repo}", file=sys.stderr)
         return 2
 
+    if args.footprint is not None:
+        try:
+            client = client_by_id(args.footprint)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        paths = client_footprint(client, repo)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "client": client.id,
+                        "namespace_dir": client.namespace_dir,
+                        "supports_agents": client.supports_agents,
+                        "doc_url": client.doc_url,
+                        "paths": paths,
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            for rel in paths:
+                print(rel)
+        return 0
+
     findings: list[Finding] = []
     check_plugin_manifest(repo, findings)
+    check_payload_isolation_and_symlinks(repo, findings)
     skill_names = check_skills(repo, findings)
     check_specs(repo, skill_names, findings)
-    check_agents_and_internal_skills(repo, findings)
+    check_agents_and_internal_skills(repo, skill_names, findings)
 
     ok = len(findings) == 0
     if args.json:

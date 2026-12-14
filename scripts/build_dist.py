@@ -20,20 +20,21 @@ import sys
 import tarfile
 import zipfile
 
-SEMVER_RE = re.compile(
-    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
-)
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from clients import all_generated_files  # noqa: E402
+from semver import SEMVER_RE  # noqa: E402
+
 PORTABLE_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 FIXED_ZIP_TIME = (2020, 1, 1, 0, 0, 0)
 FIXED_TAR_MTIME = 1577836800  # 2020-01-01T00:00:00Z
 
-REQUIRED_ROOT_FILES = (
+BASE_ROOT_FILES = (
     "plugin.json",
     "LICENSE",
     "README.md",
-    ".claude-plugin/plugin.json",
-    ".claude-plugin/marketplace.json",
-    ".agents/plugins/marketplace.json",
 )
 
 
@@ -95,9 +96,12 @@ def collect_allowlist(repo: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     files: list[str] = []
 
-    for rel in REQUIRED_ROOT_FILES:
+    required_root_files = (*BASE_ROOT_FILES, *all_generated_files())
+    for rel in required_root_files:
         candidate = repo / rel
-        if not candidate.is_file():
+        if candidate.is_symlink():
+            errors.append(f"shipped payload file {rel} must not be a symlink")
+        elif not candidate.is_file():
             hint = (
                 "run scripts/gen_manifests.py" if rel.startswith(".") else f"add {rel}"
             )
@@ -106,20 +110,35 @@ def collect_allowlist(repo: Path) -> tuple[list[str], list[str]]:
             files.append(rel)
 
     skills_dir = repo / "skills"
+    if skills_dir.is_symlink():
+        errors.append("skills/ must not be a symlink")
+        return [], errors
     if not skills_dir.is_dir():
         errors.append("missing skills/ directory")
         return [], errors
 
     skill_files: list[str] = []
-    for root_str, dirnames, filenames in os.walk(skills_dir):
-        dirnames[:] = sorted(
-            d
-            for d in dirnames
-            if d not in {"__pycache__", ".pytest_cache", ".ruff_cache"}
-        )
+    for root_str, dirnames, filenames in os.walk(skills_dir, followlinks=False):
+        kept_dirs: list[str] = []
         root_path = Path(root_str)
+        for d in sorted(dirnames):
+            if d in {"__pycache__", ".pytest_cache", ".ruff_cache"}:
+                continue
+            dpath = root_path / d
+            if dpath.is_symlink():
+                errors.append(
+                    f"symlink inside skills/ is forbidden: {dpath.relative_to(repo).as_posix()}"
+                )
+            else:
+                kept_dirs.append(d)
+        dirnames[:] = kept_dirs
         for fname in sorted(filenames):
             file_path = root_path / fname
+            if file_path.is_symlink():
+                errors.append(
+                    f"symlink inside skills/ is forbidden: {file_path.relative_to(repo).as_posix()}"
+                )
+                continue
             rel_posix = file_path.relative_to(repo).as_posix()
             rel_parts = file_path.relative_to(skills_dir).parts
             if is_excluded_skill_path(rel_parts):

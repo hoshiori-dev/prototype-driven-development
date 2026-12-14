@@ -26,6 +26,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: mark-internal-skills-check
+        name: internal skills marked (just mark-internal-skills --check)
+        entry: just mark-internal-skills --check
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: validate
         name: plugin and skills pass validation (just validate)
         entry: just validate
