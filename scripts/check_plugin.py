@@ -90,13 +90,84 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _is_quoted(val: str) -> bool:
+    return len(val) >= 2 and (
+        (val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")
+    )
+
+
 def _unquote(val: str) -> str:
     val = val.strip()
-    if len(val) >= 2 and (
-        (val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")
-    ):
+    if _is_quoted(val):
         return val[1:-1]
     return val
+
+
+def find_unquoted_colon_scalars(text: str) -> list[tuple[int, str]]:
+    """Return (1-based line, key) for YAML frontmatter plain scalars containing ': '."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return []
+
+    end_idx: int | None = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx is None:
+        return []
+
+    errors: list[tuple[int, str]] = []
+    i = 1
+    while i < end_idx:
+        raw = lines[i]
+        stripped = raw.strip()
+        if (
+            not stripped
+            or stripped.startswith("#")
+            or raw.startswith((" ", "\t"))
+            or ":" not in raw
+        ):
+            i += 1
+            continue
+
+        key, rest = raw.split(":", 1)
+        key = key.strip()
+        val = rest.strip()
+
+        if val in {"|", "|-", ">", ">-"}:
+            j = i + 1
+            while j < end_idx and (
+                lines[j].strip() == "" or lines[j].startswith((" ", "\t"))
+            ):
+                j += 1
+            i = j
+            continue
+
+        if val == "":
+            j = i + 1
+            while j < end_idx:
+                nxt = lines[j]
+                nxt_strip = nxt.strip()
+                if not nxt_strip or nxt_strip.startswith("#"):
+                    j += 1
+                    continue
+                if nxt.startswith((" ", "\t")) and ":" in nxt_strip:
+                    nkey, nval = nxt_strip.split(":", 1)
+                    nval = nval.strip()
+                    if not _is_quoted(nval) and (": " in nval or nval.endswith(":")):
+                        errors.append((j + 1, f"{key}.{nkey.strip()}"))
+                    j += 1
+                    continue
+                break
+            i = j
+            continue
+
+        if not _is_quoted(val) and (": " in val or val.endswith(":")):
+            errors.append((i + 1, key))
+        i += 1
+
+    return errors
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, object] | None, str]:
@@ -670,6 +741,20 @@ def check_skills(repo: Path, findings: list[Finding]) -> list[str]:
                 )
             )
             continue
+
+        for yaml_line, yaml_key in find_unquoted_colon_scalars(text):
+            findings.append(
+                Finding(
+                    file=rel_skill_md,
+                    line=yaml_line,
+                    rule="skill-frontmatter-yaml",
+                    message=(
+                        f"unquoted YAML plain scalar for '{yaml_key}' contains ': ', "
+                        "which breaks standard YAML parsers."
+                    ),
+                    fix="wrap the value in quotes or use a folded block scalar ('>-').",
+                )
+            )
 
         fm_name = fm.get("name")
         if (
