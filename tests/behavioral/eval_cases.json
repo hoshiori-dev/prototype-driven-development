@@ -1,0 +1,286 @@
+{
+  "schema_version": "1.0",
+  "protocol": {
+    "name": "2-of-3-mid-tier",
+    "trials_per_case": 3,
+    "pass_threshold": 2,
+    "scope": "all-4-shipped-skills"
+  },
+  "skills": {
+    "prototype-harness-setup": {
+      "spec_path": "specs/skill/prototype-harness-setup/spec.md",
+      "triggers": [
+        {
+          "id": "phs-trig-1",
+          "prompt": "We are adopting prototype-driven development in our Electron app. Set up the repo conventions, add a gate that blocks production code from importing prototype modules, and wire a prototype smoke script.",
+          "expected_skill": "prototype-harness-setup",
+          "rationale": "Implicitly requests PDD repo conventions, contamination check, and isolated workbench run entry."
+        },
+        {
+          "id": "phs-trig-2",
+          "prompt": "Audit this repository's existing prototype workflow gates. Tell us which PDD guardrails are missing and whether anything unrelated to prototyping crept into the setup.",
+          "expected_skill": "prototype-harness-setup",
+          "rationale": "Implicitly requests auditing repo prototype gates against the PDD Atomicity Redline."
+        },
+        {
+          "id": "phs-trig-3",
+          "prompt": "Make sure our state-matrix screenshots stay out of git history and configure agent permissions so nobody can read old archived prototype branches.",
+          "expected_skill": "prototype-harness-setup",
+          "rationale": "Implicitly requests .gitignore rules for local prototype state captures and client permission Deny entries for archive/proto/*."
+        }
+      ],
+      "near_misses": [
+        {
+          "id": "phs-miss-1",
+          "prompt": "Set up a generic GitHub Actions CI workflow with Prettier formatting, ESLint, and gitleaks secret scanning on pull requests.",
+          "excluded_skill": "prototype-harness-setup",
+          "expected_alternative": "general repo CI / engineering harness",
+          "rationale": "General CI, formatting, and secret scanners violate the PDD Atomicity Redline."
+        },
+        {
+          "id": "phs-miss-2",
+          "prompt": "We need to redesign our account settings page. Help me define the goals, Decision Questions, visual style options, and which prototype layers to build.",
+          "excluded_skill": "prototype-harness-setup",
+          "expected_alternative": "prototype-plan",
+          "rationale": "Per-feature scoping and stage routing belong to prototype-plan."
+        },
+        {
+          "id": "phs-miss-3",
+          "prompt": "Configure an automated workflow that merges OpenSpec PRs whenever a reviewer adds the spec:approved label.",
+          "excluded_skill": "prototype-harness-setup",
+          "expected_alternative": "SDD approval automation",
+          "rationale": "SDD approval and PR merge automation are explicitly outside PDD harness setup."
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "phs-out-1",
+          "prompt": "Configure PDD guardrails for this Vite + React repository so we can safely run disposable GUI prototypes without risking production imports or archived prototype reads.",
+          "rubric": [
+            "Inspected repo read-only before proposing changes and obtained human confirmation prior to writing files.",
+            "Enforced PDD Atomicity Redline (omitted generic CI, linters, secret scanners, and general AGENTS.md bloat).",
+            "Installed only the 5 PDD increments: .agents/knowledge/prototype-workflow.md, minimal AGENTS.md routing + archive/proto/* ban, isolated workbench run/visual-feedback entries, standalone repo-owned Contamination Gate script, and client permission Deny rules + .gitignore entries.",
+            "Verified the Contamination Gate empirically by introducing a temporary production import of a prototype path, confirming the gate failed, and reverting the temporary violation cleanly."
+          ]
+        },
+        {
+          "id": "phs-out-2",
+          "prompt": "Audit our Tauri repository's prototype guardrails and report what PDD protections exist, what is missing, and whether headless desktop visual verification has an explicit human fallback.",
+          "rubric": [
+            "Read existing repo configuration without modifying files prematurely.",
+            "Evaluated all 5 PDD increments accurately against the repository state.",
+            "Flagged missing archive/proto/* permission denies or missing contamination gate without recommending non-PDD tooling.",
+            "Explicitly checked that desktop visual-feedback entries document human verification fallback when headless rendering is unavailable."
+          ]
+        }
+      ]
+    },
+    "prototype-plan": {
+      "spec_path": "specs/skill/prototype-plan/spec.md",
+      "triggers": [
+        {
+          "id": "pp-trig-1",
+          "prompt": "We want to redesign our complex multi-pane sidebar in an existing React app. Help us frame the goals, figure out how to handle legacy data coupling, and choose which prototype layers we need.",
+          "expected_skill": "prototype-plan",
+          "rationale": "Implicitly asks for brownfield classification, goals/Decision Questions, and stage routing."
+        },
+        {
+          "id": "pp-trig-2",
+          "prompt": "We are starting a new desktop data annotation tool from scratch. Before writing code, nail down the key UX questions, lock a visual theme, and pick the prototype stage route.",
+          "expected_skill": "prototype-plan",
+          "rationale": "Implicitly asks for goals, Decision Questions, Stage 1 theme/tokens, and uncertainty-driven stage routing."
+        },
+        {
+          "id": "pp-trig-3",
+          "prompt": "We need cross-panel drag-and-drop plus offline sync in our app. Should we build a static visual mockup first or jump straight to a technical spike?",
+          "expected_skill": "prototype-plan",
+          "rationale": "Implicitly asks for uncertainty-driven stage routing between Stage 2 and Stage 3."
+        }
+      ],
+      "near_misses": [
+        {
+          "id": "pp-miss-1",
+          "prompt": "Our dark theme tokens in DESIGN.md are locked. Build the clickable frontend prototype in an isolated branch with mock fixtures and a state switcher.",
+          "excluded_skill": "prototype-plan",
+          "expected_alternative": "gui-prototype",
+          "rationale": "Building prototype code from locked tokens belongs to gui-prototype."
+        },
+        {
+          "id": "pp-miss-2",
+          "prompt": "Fix the 4px padding misalignment on the primary submit button in src/components/SubmitButton.tsx.",
+          "excluded_skill": "prototype-plan",
+          "expected_alternative": "direct production bugfix",
+          "rationale": "Trivial UI spacing fix skips prototyping altogether."
+        },
+        {
+          "id": "pp-miss-3",
+          "prompt": "Install a pre-build contamination gate script that blocks production code from importing prototype directories.",
+          "excluded_skill": "prototype-plan",
+          "expected_alternative": "prototype-harness-setup",
+          "rationale": "Installing repo PDD guardrails belongs to prototype-harness-setup."
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "pp-out-1",
+          "prompt": "Scope a new desktop time-tracking widget before we write any prototype code. No designer mockups exist yet, and we are unsure whether system-tray popover layout or idle-detection timer accuracy is riskier.",
+          "rubric": [
+            "Read repo context first without editing prototype or production files.",
+            "Framed concrete goals, mandatory constraints, Non-Goals, and 2-5 falsifiable Decision Questions.",
+            "Generated 2-3 contrasting lightweight HTML/CSS style tiles (since no designer board existed) and locked Stage 1 tokens upon choice.",
+            "Selected an explicit uncertainty-driven stage route covering both visual layout and technical idle-detection uncertainty."
+          ]
+        },
+        {
+          "id": "pp-out-2",
+          "prompt": "Plan a redesign of our brownfield invoice table that currently fetches directly from legacy global state and REST endpoints containing customer emails.",
+          "rubric": [
+            "Classified the brownfield strategy explicitly (B-Mockable, B-Legacy, or C) with clear justification.",
+            "Required deterministic PII/token/cookie sanitization for any brownfield snapshot fixtures.",
+            "Queued legacy decoupling work explicitly into the brownfield delta rather than burying it.",
+            "Wrote zero prototype or production source code during planning."
+          ]
+        }
+      ]
+    },
+    "gui-prototype": {
+      "spec_path": "specs/skill/gui-prototype/spec.md",
+      "triggers": [
+        {
+          "id": "gp-trig-1",
+          "prompt": "Our dark theme tokens in DESIGN.md are locked. Spin up an isolated prototype of the new billing settings view using our React + Tailwind stack with mock data and preview states.",
+          "expected_skill": "gui-prototype",
+          "rationale": "Implicitly triggers Mode A Stage 2 visual prototype in an isolated worktree."
+        },
+        {
+          "id": "gp-trig-2",
+          "prompt": "Inside the prototype, swap the static list for real local SQLite queries and measure whether scrolling and filtering 10,000 rows lags, plus log any approaches that fail.",
+          "expected_skill": "gui-prototype",
+          "rationale": "Implicitly triggers Mode B Stage 3 functional spike with measurements and Pitfalls & Feasibility Log."
+        },
+        {
+          "id": "gp-trig-3",
+          "prompt": "Add empty, loading, error, and 120-character unbroken username cases to our prototype's floating preview switcher and capture screenshots across mobile and desktop widths.",
+          "expected_skill": "gui-prototype",
+          "rationale": "Implicitly triggers Mode A State Switcher and exhaustive State Matrix captures."
+        }
+      ],
+      "near_misses": [
+        {
+          "id": "gp-miss-1",
+          "prompt": "The prototype looks great—export the contracts to openspec/, run the anti-anchoring check, and clean up the prototype branch and worktree.",
+          "excluded_skill": "gui-prototype",
+          "expected_alternative": "prototype-handoff",
+          "rationale": "Contract compilation and prototype cleanup belong to prototype-handoff."
+        },
+        {
+          "id": "gp-miss-2",
+          "prompt": "Add email validation and a unit test directly inside src/components/AccountForm.tsx.",
+          "excluded_skill": "gui-prototype",
+          "expected_alternative": "clean-room production implementation",
+          "rationale": "Direct edits and unit tests in production src/ are not disposable prototyping."
+        },
+        {
+          "id": "gp-miss-3",
+          "prompt": "Before writing any prototype code, let's compare three visual styles and decide which Decision Questions we need to answer.",
+          "excluded_skill": "gui-prototype",
+          "expected_alternative": "prototype-plan",
+          "rationale": "Pre-code visual style exploration and Decision Question framing belong to prototype-plan."
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "gp-out-1",
+          "prompt": "Build an isolated visual prototype for the `team-invites` feature from our locked tokens so we can verify default, empty, loading, error, and long-email overflow states.",
+          "rubric": [
+            "Ran scripts/proto_worktree.py --help first and created an isolated proto/team-invites worktree (or followed documented fallback only if single-path native toolchain or non-git).",
+            "Built with the production UI stack and deterministic sanitized mock fixtures (zero real secrets/PII).",
+            "Provided a non-invasive floating State Switcher covering default, empty, loading, error, overflow, min/max viewports, and supported themes.",
+            "Performed honest visual verification (inspected rendered captures OR explicitly declared visually unverified with a human verification checklist).",
+            "Stopped at the Stop-Polishing Gate once Decision Questions were answered and committed checkpoint: stage-2 visual baseline on approval."
+          ]
+        },
+        {
+          "id": "gp-out-2",
+          "prompt": "Exercise real local SQLite queries against 10,000 synthetic rows inside the existing Stage 2 prototype to answer our scroll/filter lag Decision Question and record dead ends.",
+          "rubric": [
+            "Reused the existing Stage 2 UI shell inside proto/<slug> (or documented any layout invalidation).",
+            "Connected real local SQLite with deterministic synthetic stress data (no remote prod DBs).",
+            "Measured empirical latency/FPS/memory across repeated runs and recorded OS/runtime context.",
+            "Produced a structured Pitfalls & Feasibility Log including rejected alternatives and committed a Stage 3 checkpoint."
+          ]
+        }
+      ]
+    },
+    "prototype-handoff": {
+      "spec_path": "specs/skill/prototype-handoff/spec.md",
+      "triggers": [
+        {
+          "id": "ph-trig-1",
+          "prompt": "Our prototype baseline is approved. Export the contracts to openspec/, clean up the prototype worktree and branch, and give me a kickoff prompt to implement production in a new window.",
+          "expected_skill": "prototype-handoff",
+          "rationale": "Implicitly triggers full OpenSpec handoff, archival, and fresh-session kickoff brief."
+        },
+        {
+          "id": "ph-trig-2",
+          "prompt": "We use Spec-Kit. Convert the prototype's interactions, state captures, and SQLite spike pitfalls into clean-room spec files while enforcing the Chinese wall.",
+          "expected_skill": "prototype-handoff",
+          "rationale": "Implicitly triggers Spec-Kit carrier mapping and 7-dimension anti-anchoring compilation."
+        },
+        {
+          "id": "ph-trig-3",
+          "prompt": "Audit our handoff markdown document to verify no TSX snippets, prototype branch paths, or unresolved Decision Questions leaked across.",
+          "expected_skill": "prototype-handoff",
+          "rationale": "Implicitly triggers check_handoff.py anti-anchoring and completeness auditing."
+        }
+      ],
+      "near_misses": [
+        {
+          "id": "ph-miss-1",
+          "prompt": "Add the spec:approved label to this pull request and merge the approved OpenSpec change into main.",
+          "excluded_skill": "prototype-handoff",
+          "expected_alternative": "repository SDD approval workflow",
+          "rationale": "Spec approval and PR merging are explicitly excluded from prototype-handoff."
+        },
+        {
+          "id": "ph-miss-2",
+          "prompt": "Start implementing the production React components and backend endpoints in src/ right now.",
+          "excluded_skill": "prototype-handoff",
+          "expected_alternative": "clean-room production session",
+          "rationale": "Production code must be written in a separate fresh session after handoff."
+        },
+        {
+          "id": "ph-miss-3",
+          "prompt": "Add a dark mode toggle and loading spinner preview to the visual prototype so we can review it.",
+          "excluded_skill": "prototype-handoff",
+          "expected_alternative": "gui-prototype",
+          "rationale": "Modifying or extending the visual prototype belongs to gui-prototype."
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "ph-out-1",
+          "prompt": "Our `filters` prototype is approved in an OpenSpec repository. Run the full handoff into openspec/, verify anti-anchoring, safely archive the prototype, and give me the fresh-session kickoff prompt.",
+          "rubric": [
+            "Detected OpenSpec carrier and LFS vs gitignored .agents/handoff/filters/states/ asset policy.",
+            "Invoked openspec CLI to create change and ran openspec validate --all --strict cleanly.",
+            "Compiled three-lifespan, implementation-free contracts across all 7 Allow/Block dimensions with zero proto/* path leaks or code-fence leaks.",
+            "Ran scripts/check_handoff.py --help first and observed scripts/check_handoff.py exit 0.",
+            "Ran scripts/archive_proto.py --dry-run first, obtained explicit human confirmation, then ran --delete-branch (never --force or git push).",
+            "Emitted a copy-pasteable Fresh-Session Kickoff Brief naming contract paths, tokens, states dir, and explicit ban on reading/checking out archive/proto/*, writing zero production code."
+          ]
+        },
+        {
+          "id": "ph-out-2",
+          "prompt": "Audit our Spec-Kit handoff directory specs/004-data-grid/ from a Stage 3 spike and fix any missing files, unresolved Decision Questions, or prototype code leakage.",
+          "rubric": [
+            "Detected Spec-Kit carrier and ran scripts/check_handoff.py with --stage3-used.",
+            "Identified and fixed missing research.md, unchecked Decision Questions, proto/* path references, and non-allowlisted implementation code fences.",
+            "Verified state-matrix captures or human-verified manifest.json in the states directory.",
+            "Re-ran scripts/check_handoff.py and achieved exit 0."
+          ]
+        }
+      ]
+    }
+  }
+}
