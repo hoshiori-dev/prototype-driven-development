@@ -334,6 +334,48 @@ def test_check_plugin_script_hygiene_and_specs_and_agents(tmp_path: Path) -> Non
     } <= rules
 
 
+def test_check_plugin_rejects_unquoted_colon_in_yaml_scalar(tmp_path: Path) -> None:
+    repo = make_valid_repo(tmp_path / "bad_yaml", with_script=False)
+    skill_md = repo / "skills" / "demo-skill" / "SKILL.md"
+    skill_md.write_text(
+        "---\n"
+        "name: demo-skill\n"
+        "description: Builds prototypes: Stage 2 visual shell. Not for production apps.\n"
+        "license: Apache-2.0\n"
+        "---\n\n"
+        "# Demo Skill\n\n"
+        "Purpose.\n\n"
+        "## Rules on every step\n\n"
+        "Read [guide.md](references/guide.md) when needed.\n\n"
+        "## Gotchas\n\n"
+        "- None.\n",
+        encoding="utf-8",
+    )
+    bad_res = run_script(CHECK_SCRIPT, "--repo", str(repo), "--json")
+    assert bad_res.returncode == 1
+    bad_rules = {f["rule"] for f in json.loads(bad_res.stdout)["findings"]}
+    assert "skill-frontmatter-yaml" in bad_rules
+
+    # Folded block scalar >- allows ': ' safely
+    skill_md.write_text(
+        "---\n"
+        "name: demo-skill\n"
+        "description: >-\n"
+        "  Builds prototypes: Stage 2 visual shell. Not for production apps.\n"
+        "license: Apache-2.0\n"
+        "---\n\n"
+        "# Demo Skill\n\n"
+        "Purpose.\n\n"
+        "## Rules on every step\n\n"
+        "Read [guide.md](references/guide.md) when needed.\n\n"
+        "## Gotchas\n\n"
+        "- None.\n",
+        encoding="utf-8",
+    )
+    ok_res = run_script(CHECK_SCRIPT, "--repo", str(repo), "--json")
+    assert ok_res.returncode == 0, ok_res.stdout + ok_res.stderr
+
+
 # --- build_dist.py ---
 
 
