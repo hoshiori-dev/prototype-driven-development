@@ -1,3 +1,4 @@
+### Node.js ###
 # Logs
 logs
 *.log
@@ -155,3 +156,29 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+### Site ###
+site/.astro/
+site/dist/
+
+### Devcontainer ###
+devcontainer-lock.json
+
+### Skills Lock ###
+skills-lock.json
+
+### Claude Code ###
+.claude/settings.local.json
+
+### Prototype-Driven Development Build & Local Workspace ###
+dist/
+.agents/handoff/
+
+### Python ###
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.venv/
+
