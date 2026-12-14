@@ -309,3 +309,5 @@ def test_release_plan_and_check_version_bootstrap_guard(tmp_path: Path) -> None:
     data = json.loads(plan.stdout)
     assert data["should_release"] is False
     assert "initial plugin.json introduction" in data["reason"]
+    assert parse_semver("1.2.3\n") is None
+    assert parse_semver("1.2.3+build.7") is None

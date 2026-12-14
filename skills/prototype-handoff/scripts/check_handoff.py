@@ -161,11 +161,9 @@ def validate_optional_abs(raw_path: str | None, flag_name: str) -> Path | None:
 
 def detect_carrier(repo: Path, contract_dir: Path) -> str:
     """Auto-detect spec carrier from repo and contract_dir markers."""
-    if (
-        (repo / "openspec" / "config.yaml").is_file()
-        or (contract_dir / "openspec" / "config.yaml").is_file()
-        or (contract_dir / "proposal.md").is_file()
-    ):
+    if (repo / "openspec" / "config.yaml").is_file() or (
+        contract_dir / "openspec" / "config.yaml"
+    ).is_file():
         return "openspec"
     if (
         (repo / ".specify").exists()

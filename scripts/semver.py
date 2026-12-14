@@ -12,10 +12,10 @@ ZERO_SHA = "0" * 40
 SEMVER_RE = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
     r"(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)"
-    r"(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$"
+    r"(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?\Z"
 )
-NUMERIC_ID_RE = re.compile(r"^(?:0|[1-9]\d*)$")
-SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+NUMERIC_ID_RE = re.compile(r"^(?:0|[1-9]\d*)\Z")
+SHA_RE = re.compile(r"^[0-9a-f]{40}\Z")
 
 
 @dataclass(frozen=True)

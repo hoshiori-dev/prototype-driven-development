@@ -497,3 +497,12 @@ def test_lightweight_scope_spec_workflow_detect_and_nested_openspec(
     res_os = run_cli(["--repo", str(os_repo), "--contract-dir", str(os_c), "--json"])
     assert res_os.returncode == 0, res_os.stdout
     assert json.loads(res_os.stdout)["ok"] is True
+
+    # 4. Local handoff containing proposal.md (no openspec/config.yaml) stays local
+    loc_repo = tmp_path / "loc_prop"
+    loc_c = loc_repo / ".agents" / "handoff" / "demo"
+    loc_c.mkdir(parents=True)
+    (loc_c / "proposal.md").write_text(CLEAN_SECTIONS, encoding="utf-8")
+    res_loc = run_cli(["--repo", str(loc_repo), "--contract-dir", str(loc_c), "--json"])
+    assert res_loc.returncode == 0, res_loc.stdout
+    assert json.loads(res_loc.stdout)["carrier"] == "local"
