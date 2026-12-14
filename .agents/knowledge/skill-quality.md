@@ -1,6 +1,6 @@
-# Skill Quality Bar
+Read this when editing any file under `skills/` or adding a bundled Python script. `scripts/check_plugin.py` (`just validate`) enforces the mechanical checks below.
 
-Read before editing any file under `skills/` or adding a bundled Python script. `scripts/check_plugin.py` (`just validate`) enforces the mechanical checks below.
+# Skill Quality Bar
 
 ## Capability Floor & Authoring Craft
 

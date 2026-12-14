@@ -1,6 +1,6 @@
-# Client Scope & Compatibility Matrix
+Read this when adding, changing, or testing client support, reviewing `scripts/clients.py` or `scripts/gen_manifests.py`, or verifying authoritative Agent Plugins / client documentation.
 
-Read when adding, changing, or testing client support, reviewing `scripts/clients.py` or `scripts/gen_manifests.py`, or verifying authoritative Agent Plugins / client documentation.
+# Client Scope & Compatibility Matrix
 
 ## Declared Scope
 

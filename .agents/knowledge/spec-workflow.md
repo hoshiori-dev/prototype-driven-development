@@ -1,6 +1,6 @@
-# Spec-Driven Development Workflow
+Read this when updating `specs/skill/`, changing shipped skill behavior or script CLI contracts, or upgrading specification tooling.
 
-Read when updating `specs/skill/`, changing shipped skill behavior or script CLI contracts, or upgrading specification tooling.
+# Spec-Driven Development Workflow
 
 ## Spec Lifetime & Separation
 

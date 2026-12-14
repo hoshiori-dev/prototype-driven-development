@@ -1,6 +1,6 @@
-# Plugin Architecture
+Read this when adding, changing, or removing a shipped skill or bundled script, or updating how the four Prototype-Driven Development (PDD) stages hand work to one another.
 
-Read before adding, changing, or removing a shipped skill or bundled script, or when updating how the four Prototype-Driven Development (PDD) stages hand work to one another.
+# Plugin Architecture
 
 ## Portable-Floor-Only Packaging
 

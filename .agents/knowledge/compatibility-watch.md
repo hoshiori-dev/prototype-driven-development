@@ -1,6 +1,6 @@
-# Compatibility Watch Register
+Read this when reviewing client adapters, upgrading client/SDD tooling, running `just versions`, or retiring temporary workarounds.
 
-Read when reviewing client adapters, upgrading client/SDD tooling, running `just versions`, or retiring temporary workarounds.
+# Compatibility Watch Register
 
 Every workaround (generated adapter, deferred validation, or omitted draft feature) stays tracked here with a concrete retirement trigger so temporary shims do not ossify.
 

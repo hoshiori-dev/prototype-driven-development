@@ -1,6 +1,6 @@
-# Threat Model, Typical Uses, and Clean-Context Review
+Read this when conducting an independent clean-context code review, preparing a change for release, or triaging security and implementation findings.
 
-Read before conducting an independent clean-context code review, preparing a change for release, or triaging security and implementation findings.
+# Threat Model, Typical Uses, and Clean-Context Review
 
 ## Two Trust Zones & Asymmetric Standards
 
