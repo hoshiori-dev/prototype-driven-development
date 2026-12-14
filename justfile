@@ -51,7 +51,11 @@ client-footprint id:
 
 # Run pytest unit tests under tests/scripts/.
 test:
-    PYTHONDONTWRITEBYTECODE=1 uv run --no-project --python 3.12 --with pytest=={{ pytest_version }} pytest -q -p no:cacheprovider tests/scripts/
+    PYTHONDONTWRITEBYTECODE=1 uv run --no-project --python 3.12 --with pytest=={{ pytest_version }} pytest -q -p no:cacheprovider --tb=short tests/scripts/
+
+# Run one or more pytest test files or directories.
+test-file +paths:
+    PYTHONDONTWRITEBYTECODE=1 uv run --no-project --python 3.12 --with pytest=={{ pytest_version }} pytest -q -p no:cacheprovider --tb=short "$@"
 
 # Build deterministic release archives (.zip, .tar.gz, .sha256) into dist/.
 dist *flags:
