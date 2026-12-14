@@ -69,6 +69,7 @@ IGNORE_PATHS: list[str] = [
     ".agents/handoff/*/states/",
     "archive/proto/",
     "openspec/specs/skill/<skill>/spec.md",
+    "openspec/specs/skill/<name>/spec.md",
     "openspec/changes/<change-id>/",
     "openspec/changes/<id>/",
     "openspec/changes/archive/YYYY-MM-DD-<change-id>/",

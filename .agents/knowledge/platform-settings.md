@@ -27,7 +27,7 @@ Observed live on 2026-12-14 via `gh api` against `hoshiori-dev/prototype-driven-
 
 ### Pending Human Follow-Up After First CI Run
 
-Once the first pull request completes CI runs on GitHub, run the command below to attach `checks / gate`, `checks / pr`, `checks / spec-archived`, and `secret / scan` to ruleset `29462623`:
+Once the first pull request completes CI runs on GitHub, run the command below to attach `checks / gate`, `checks / pr`, `checks / spec-archived`, and `secrets / scan` to ruleset `29462623`:
 
 ```bash
 gh api -X PUT repos/hoshiori-dev/prototype-driven-development/rulesets/29462623 --input - <<'EOF'
@@ -58,7 +58,7 @@ gh api -X PUT repos/hoshiori-dev/prototype-driven-development/rulesets/29462623 
           { "context": "checks / gate" },
           { "context": "checks / pr" },
           { "context": "checks / spec-archived" },
-          { "context": "secret / scan" }
+          { "context": "secrets / scan" }
         ]
       }
     }

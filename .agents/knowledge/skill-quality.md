@@ -37,7 +37,7 @@ Read this when editing any file under `skills/` or adding a bundled Python scrip
 
 ## Risk-Tiered Behavioral Testing & Diagnosis
 
-- Keep behavioral cases in `tests/behavioral/eval_cases.json` and 1-to-1 specs in `specs/skill/<name>/spec.md` (>= 3 implicit triggers, >= 3 near-misses, >= 2 judgeable outcome tasks).
+- Keep behavioral cases in `tests/behavioral/eval_cases.json` and 1-to-1 specs in `openspec/specs/skill/<name>/spec.md` (>= 3 implicit triggers, >= 3 near-misses, >= 2 judgeable outcome tasks).
 - **Risk tiers**: full 2-of-3 mid-tier subagent triggers + near-misses + bare-model outcome rubric (plus strong-tier spot check for prescriptive additions) on new skills, trigger rewrites, or workflow restructures; targeted regression on localized edits; mechanical-only (`just check` + isolated script CLI tests) for pure typos/metadata.
 - **Observation hierarchy**: (1) host/subagent file-read traces -> (2) unmodified turn-1 prompt + follow-up query -> (3) `SKILLS_LOADED:` suffix only as last resort with observer-bias noted. Grade anonymized outputs on a capable judge model.
 - **Symptom-to-cause diagnosis**: never triggers -> tighten indirect symptoms in `description`; fires on wrong tasks -> anchor artifacts + `Not for`; rushes steps -> checkable `Done when:` gates; ignores references -> sharpen load condition; long/contradictory -> deduplicate and prune filler.

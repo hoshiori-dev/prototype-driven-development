@@ -8,9 +8,9 @@ Commit-hook budget: ~10 seconds on a typical commit.
 
 | Check | Tool | Hook | Recipe | CI job |
 |---|---|---|---|---|
-| Generated manifests & internal skills | `gen_manifests.py`, `mark_internal_skills.py` | no (`just check-fast` / `hook`) | `just gen --check`, `just mark-internal-skills --check` | `checks / check-fast` |
+| Generated manifests & internal skills | `gen_manifests.py`, `mark_internal_skills.py` | yes | `just gen --check`, `just mark-internal-skills --check` | `checks / check-fast` |
 | Format & lint | `ruff format --check`, `ruff check --extend-select BLE001,S110` | yes | `just lint` | `checks / check-fast` |
-| Secret scan | `betterleaks` | yes | `just secrets` | `secret / scan` |
+| Secret scan | `betterleaks` | yes | `just secrets` | `secrets / scan` |
 | Plugin & skill validation | `scripts/check_plugin.py` | yes | `just validate` | `checks / check-fast` |
 | Harness invariants & links | `scripts/check_harness.py` | yes | `just harness-check` | `checks / harness` |
 | OpenSpec strict validation | `openspec validate --all --strict --no-interactive` | no | `just spec-check` | `checks / spec` |
