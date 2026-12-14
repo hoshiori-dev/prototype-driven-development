@@ -108,3 +108,55 @@ check: check-fast dist dist-check secrets
 # Remove build and cache artifacts.
 clean:
     rm -rf dist .pytest_cache .ruff_cache
+
+draft_prefix := "checkpoint"
+base_branch := "main"
+remote := "origin"
+subject_re := '^(feat|fix|docs|refactor|test|chore|ci|build|perf|style|revert)(\([a-z0-9-]+\))?: [a-z].{0,70}[^.]$'
+
+# Commit everything in the working tree as a draft checkpoint.
+checkpoint message:
+    @if [ -z "$(git status --porcelain)" ]; then echo "checkpoint: nothing to commit; the tree is clean" >&2; exit 1; fi
+    @git add -A
+    @git commit --quiet -m "{{ draft_prefix }}: $1"
+    @echo "checkpoint $(git rev-parse --short HEAD): {{ draft_prefix }}: $1"
+
+# Squash every commit after <start> into one commit with <message>, non-interactively.
+squash-task start message:
+    @if ! git merge-base --is-ancestor "$1" HEAD; then echo "squash-task: $1 is not an ancestor of HEAD; pass the commit the task started from" >&2; exit 2; fi
+    @if [ "$(git rev-parse "$1")" = "$(git rev-parse HEAD)" ]; then echo "squash-task: nothing after $1 to squash" >&2; exit 1; fi
+    @upstream=$(git rev-parse --abbrev-ref '@{upstream}' 2>/dev/null || git rev-parse --verify --quiet --abbrev-ref "{{ remote }}/$(git rev-parse --abbrev-ref HEAD)" || true); if [ -n "$upstream" ]; then pushed=$(comm -12 <(git rev-list "$1..HEAD" | sort) <(git rev-list "$upstream" | sort)); if [ -n "$pushed" ]; then echo "squash-task: commits after $1 are already on $upstream; pushed history is reverted, not rewritten" >&2; exit 1; fi; fi
+    @if [ -n "$(git status --porcelain)" ]; then echo "squash-task: the tree is dirty; run 'just checkpoint <message>' first" >&2; exit 1; fi
+    @if ! printf '%s\n' "$2" | head -n1 | grep -Eq '{{ subject_re }}'; then echo "squash-task: subject '$2' does not match the commit convention {{ subject_re }}" >&2; exit 2; fi
+    @git reset --quiet --soft "$1"
+    @git commit --quiet -m "$2"
+    @echo "squashed into $(git rev-parse --short HEAD): $2"
+
+# Discard the current approach and return to <ref>, committing a checkpoint first when the tree is dirty.
+rollback ref:
+    @if ! git rev-parse --verify --quiet "$1^{commit}" >/dev/null; then echo "rollback: $1 does not name a commit" >&2; exit 2; fi
+    @if [ -n "$(git status --porcelain)" ]; then git add -A; git commit --quiet -m "{{ draft_prefix }}: before rollback to $1"; echo "rollback: uncommitted work saved as $(git rev-parse --short HEAD) (reachable through git reflog)"; fi
+    @git reset --quiet --hard "$1"
+    @echo "rolled back to $(git rev-parse --short HEAD)"
+
+# Push the current branch as one explicit ref, after checking that no draft commit remains on it.
+push-one:
+    @branch=$(git rev-parse --abbrev-ref HEAD); if [ "$branch" = "{{ base_branch }}" ]; then echo "push-one: on {{ base_branch }}; changes reach it through a pull request" >&2; exit 1; fi
+    @drafts=$(git log --format='%h %s' "{{ base_branch }}..HEAD" | grep -E '^[0-9a-f]+ {{ draft_prefix }}: ' || true); if [ -n "$drafts" ]; then printf 'push-one: draft commits on the branch; run just squash-task <start> "<message>" first:\n%s\n' "$drafts" >&2; exit 1; fi
+    @git push --set-upstream "{{ remote }}" HEAD
+
+# Pre-publication scan for secrets, personal data, attribution, and internal markers.
+publish-check *flags:
+    uv run --no-project --python 3.12 scripts/check_publish.py "$@"
+
+# Validate pull request title, body sections, checklist, and commit subjects.
+pr-check *flags:
+    uv run --no-project --python 3.12 scripts/check_pr.py "$@"
+
+# Plan (default) or apply committed .github/labels.json against the GitHub repository.
+labels *flags:
+    uv run --no-project --python 3.12 scripts/sync_labels.py --file .github/labels.json --repo hoshiori-dev/prototype-driven-development "$@"
+
+# Digest one failed GitHub Actions run into a compact JSON failure summary.
+ci-log run_id *flags:
+    uv run --no-project --python 3.12 scripts/run_log_digest.py --repo hoshiori-dev/prototype-driven-development --run-id "$1" "${@:2}"

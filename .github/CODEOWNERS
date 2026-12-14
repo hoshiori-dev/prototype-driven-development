@@ -1,0 +1,4 @@
+# Review routing: CODEOWNERS requests review; a ruleset's code-owner review
+# setting enforces it. Owners need write access; check errors with:
+# gh api repos/hoshiori-dev/prototype-driven-development/codeowners/errors
+* @ryan-minato

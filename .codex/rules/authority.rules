@@ -1,0 +1,73 @@
+prefix_rule(pattern = ["just", "check"], decision = "allow", justification = "Full local verification suite.")
+prefix_rule(pattern = ["just", "check-fast"], decision = "allow", justification = "Fast local verification suite.")
+prefix_rule(pattern = ["just", "gen"], decision = "allow", justification = "Check or regenerate derived client manifests.")
+prefix_rule(pattern = ["just", "mark-internal-skills"], decision = "allow", justification = "Check or apply internal skill metadata markers.")
+prefix_rule(pattern = ["just", "fmt"], decision = "allow", justification = "Format local Python files.")
+prefix_rule(pattern = ["just", "lint"], decision = "allow", justification = "Lint and check formatting of local Python files.")
+prefix_rule(pattern = ["just", "validate"], decision = "allow", justification = "Run plugin, skill, and manifest static validation.")
+prefix_rule(pattern = ["just", "client-footprint"], decision = "allow", justification = "Inspect registered client file footprint.")
+prefix_rule(pattern = ["just", "test"], decision = "allow", justification = "Run unit tests.")
+prefix_rule(pattern = ["just", "test-file"], decision = "allow", justification = "Run scoped unit test files.")
+prefix_rule(pattern = ["just", "dist"], decision = "allow", justification = "Build deterministic local archives.")
+prefix_rule(pattern = ["just", "dist-check"], decision = "allow", justification = "Verify built archives and checksums.")
+prefix_rule(pattern = ["just", "version-check"], decision = "allow", justification = "Verify SemVer monotonicity locally.")
+prefix_rule(pattern = ["just", "release-plan"], decision = "allow", justification = "Inspect local release plan dry-run output.")
+prefix_rule(pattern = ["just", "versions"], decision = "allow", justification = "Print installed toolchain versions.")
+prefix_rule(pattern = ["just", "secrets"], decision = "allow", justification = "Scan working tree for secrets.")
+prefix_rule(pattern = ["just", "secrets-commits"], decision = "allow", justification = "Scan git history for secrets.")
+prefix_rule(pattern = ["just", "pre-commit"], decision = "allow", justification = "Run local pre-commit hooks.")
+prefix_rule(pattern = ["just", "clean"], decision = "allow", justification = "Remove local build and cache outputs.")
+prefix_rule(pattern = ["just", "checkpoint"], decision = "allow", justification = "Save a local draft checkpoint commit.")
+prefix_rule(pattern = ["just", "squash-task"], decision = "allow", justification = "Squash unpushed local draft commits cleanly.")
+prefix_rule(pattern = ["just", "rollback"], decision = "allow", justification = "Checkpoint uncommitted changes before resetting locally.")
+prefix_rule(pattern = ["just", "publish-check"], decision = "allow", justification = "Run pre-publication secret and privacy checks.")
+prefix_rule(pattern = ["just", "pr-check"], decision = "allow", justification = "Validate pull request metadata locally.")
+prefix_rule(pattern = ["just", "ci-log"], decision = "allow", justification = "Read failed CI run log tails.")
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Discards uncommitted work; use just rollback, which commits first.",
+    match = ["git reset --hard HEAD~1"],
+    not_match = ["git reset --soft HEAD~1"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "--force-with-lease", "-f", "--all", "--mirror", "--tags"]],
+    decision = "forbidden",
+    justification = "Rewrites pushed history or publishes in bulk; a push names one ref.",
+    match = ["git push --force origin main", "git push --tags"],
+    not_match = ["git push origin HEAD"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "origin", ["--force", "--force-with-lease", "-f", "--all", "--mirror", "--tags"]],
+    decision = "forbidden",
+    justification = "Same as above with the remote named first.",
+    match = ["git push origin --force main"],
+    not_match = ["git push origin HEAD"],
+)
+
+prefix_rule(
+    pattern = ["git", "clean", ["-f", "--force", "-fd", "-df", "-fdx", "-dfx", "-xdf", "-xfd", "-ffd"]],
+    decision = "forbidden",
+    justification = "Deletes untracked work.",
+    match = ["git clean -fd"],
+    not_match = ["git clean -n"],
+)
+
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "forbidden",
+    justification = "Deletes unmerged work; use -d, which refuses unmerged branches.",
+    match = ["git branch -D feature"],
+    not_match = ["git branch -d feature"],
+)
+
+prefix_rule(
+    pattern = ["rm", ["-rf", "-fr", "-r", "-R"], [".", "./", "/", "~"]],
+    decision = "forbidden",
+    justification = "Removes the repository, the home directory, or the filesystem root.",
+    match = ["rm -rf .", "rm -rf /", "rm -rf ~"],
+    not_match = ["rm -rf dist/"],
+)
