@@ -26,4 +26,3 @@ Walk `AGENTS.md`, every file in `.agents/knowledge/`, every skill under `.agents
 8. Premises check: verify each condition in `AGENTS.md` and `.agents/knowledge/premises.md` still holds (one maintainer, human review between tasks, specs before shipped changes, multi-year maintenance). Report any premise shift to the user rather than redesigning silently.
 
 Give each finding an explicit disposition (`update`, `reconnect`, `merge`, `thin`, or `delete` with concrete evidence); execute thin/delete only with unambiguous proof or owner approval, then update `Last run:`.
-
