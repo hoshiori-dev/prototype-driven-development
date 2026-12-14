@@ -54,10 +54,24 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: just version-check "$BASE_REF"
 
+  spec:
+    name: checks / spec
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tools
+        with:
+          openspec: "true"
+      - run: just spec-check
+
   gate:
     name: checks / gate
     if: always()
-    needs: [check-fast, dist, version]
+    needs: [check-fast, dist, version, spec]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded

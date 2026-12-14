@@ -28,7 +28,7 @@ LLM skill routing and multi-step tool execution exhibit natural variance across 
 
 ## Running and Updating Cases
 
-1. Keep `eval_cases.json` synchronized with Tier 2 specs under `specs/skill/<skill>/spec.md`.
+1. Keep `eval_cases.json` synchronized with Tier 2 specs under `openspec/specs/skill/<skill>/spec.md`.
 2. Ensure all prompts remain portable and free of client-specific tool names, hardcoded sibling plugin names, or machine-specific paths.
 3. Validate JSON syntax before committing changes:
    `python3 -m json.tool tests/behavioral/eval_cases.json > /dev/null`

@@ -1,31 +1,52 @@
-Read this when updating `specs/skill/`, changing shipped skill behavior or script CLI contracts, or upgrading specification tooling.
+Read this when updating OpenSpec specifications or active changes, changing shipped skill behavior or script CLI contracts, running `just spec-*` recipes, or preparing a change for review and archival.
 
-# Spec-Driven Development Workflow
+# Specification Workflow
 
-## Spec Lifetime & Separation
+Specs here are the living description of the plugin's shipped behavior across multi-year releases.
+Tool: **OpenSpec** (`openspec` CLI, `schema: spec-driven` configured in `openspec/config.yaml`), chosen over standalone `SPEC.md`/`PLAN.md` files for structured delta tracking and strict validation.
 
-- **Adopted model**: `spec-anchored` two-tier living specifications for all shipped plugin surfaces once distributed (`v0.1.0+`).
-- **Product specs vs. spec-less repo machinery**:
+## Where specs live
 
-| Surface | Spec Required? | Authoritative Source |
-|---|---|---|
-| Shipped skills (`skills/*/SKILL.md`, `references/`) | Yes | `specs/skill/spec.md` (Tier 1) + `specs/skill/<name>/spec.md` (Tier 2) |
-| Bundled script CLI contracts (`skills/*/scripts/*.py`) | Yes | Owning skill's Tier 2 spec + `tests/scripts/test_<stem>.py` |
-| `plugin.json` metadata & version | No separate spec | `plugin.json` + `scripts/schemas/agent-plugins/1.0.0/plugin.schema.json` |
-| Internal harness, `scripts/`, CI, generated manifests | No (spec-less) | Deterministic gates (`just check`) + `.agents/knowledge/` |
+- **Living specs**: `openspec/specs/skill/` (global invariants in `openspec/specs/skill/spec.md`, plus one `openspec/specs/skill/<skill>/spec.md` per shipped skill under `skills/`).
+- **Changes in progress**: `openspec/changes/<change-id>/` (`proposal.md`, `design.md`, `specs/`, `tasks.md`).
+- **Archived changes**: `openspec/changes/archive/YYYY-MM-DD-<change-id>/`.
 
-## Two-Tier Architecture & Quality Rules
+Behaviour lives in the specs; this file, `AGENTS.md`, issues, and pull request bodies link to them and never restate them.
 
-- **Tier 1 (`specs/skill/spec.md`)**: catalog-wide invariants shared across every shipped skill (description budgets, Portable-Floor-Only, self-containment, PEP 723 zero-dep script contract, role-based delegation, threat model controls). Never describes a single skill.
-- **Tier 2 (`specs/skill/<name>/spec.md`)**: 1-to-1 observable contract for each shipped skill, holding purpose, skill-specific invariants, >= 3 implicit trigger scenarios, >= 3 near-miss negative scenarios, and >= 2 judgeable outcome tasks with rubrics.
-- **Four quality rules**:
-  1. Judgeable scenarios with explicit failure/edge-path coverage.
-  2. Observable behaviour only—never prescribe internal code structure or diff mechanics.
-  3. Value-free scenario names (`"Omitted carrier flag"` rather than `"Defaults to local"`).
-  4. Verified against actual command/subagent runs, not diff inspection alone.
+## What every change spec answers
 
-## Human Approval, Sync, and Tool-Upgrade Hygiene
+1. How done is judged: testable OpenSpec `#### Scenario:` cases using `- **WHEN**` / `- **THEN**` and local `just check`, including no `checkpoint:` draft commits remaining.
+2. What is not done: explicit Non-Goals in `proposal.md`.
+3. What is delivered: pull request summary, verification outputs, and any pending decisions waiting on the maintainer.
+4. Which irreversible actions are pre-authorised for the change: explicit branch pushes, PR updates, or archive authorisation.
 
-- **Two human gates**: (1) maintainer agrees on Tier 1/Tier 2 spec changes before modifying shipped `skills/` behaviour; (2) after `just check`, behavioral tests, and clean-context review pass, update/sync specs with shipped code in the same change so spec and implementation never drift.
-- **Drift resolution**: if a living spec disagrees with shipped skills or scripts, treat the drift as an active falsehood and resolve it before adding new features.
-- **Tool-upgrade hygiene**: whenever specification tooling (such as `openspec init` or `openspec update`) regenerates files under `.agents/skills/`, immediately run `just mark-internal-skills` so every internal skill retains `metadata.internal: "true"` and stays hidden from external installers.
+Rules on spec text and verification:
+- Every requirement has at least one externally observable scenario, plus edge/failure coverage.
+- Describe observable behavior and CLI contracts, never the code diff.
+- Run the checks and behavioral evals rather than trusting diff inspection alone.
+
+## Mutability & Approval
+
+- **Agreed before implementation**: `proposal.md` and `specs/` (the human maintainer reviews and agrees before production task execution begins; changes altering shipped skill contracts start with an OpenSpec change or agreed plan).
+- **Agent-adjustable with reporting**: `design.md` (if implementation uncovers a stronger design, update `design.md` and report the change clearly in the task output).
+- **Agent-owned**: `tasks.md` (updated cleanly as tasks complete).
+- **Ready-Before-Archive workflow**:
+  1. When the change is complete and `just check` passes, run `just publish-check`, `just pr-check`, and the clean-context review in `.agents/knowledge/review.md`.
+  2. Push the branch and mark the PR ready **while keeping the OpenSpec change unarchived** under `openspec/changes/<id>/`. On a ready PR, `checks / spec-archived` stays withheld (`pr / archive-verdict` outputs `ready=false`) until the change is archived.
+  3. Once the human maintainer reviews and explicitly authorises archival, run `just spec-archive <id>` on the PR branch, commit the archive, push, wait for `checks / spec-archived` and `checks / gate`, and leave Squash merge to the human maintainer.
+
+No automated job approves or archives a change; the human maintainer controls both.
+
+## Changes that carry no spec
+
+Maintenance changes limited to repository harness files, CI workflows, knowledge docs, tests, or internal tooling carry no OpenSpec change (`None` in PR `## Related work`). `just harness-check` verifies the repository harness invariants on every run.
+
+## Checks while working
+
+- After every small edit: `just check-fast` (or `just test-file <path>` for one test file).
+- Before marking a task ready: `just check` and `just spec-check`.
+- Before archiving: verify `git status` is clean outside the target change and confirm human authorisation before calling `just spec-archive <id>`.
+
+## Handoff notes
+
+Session scratch notes and prototype state-matrix captures stay outside git in temporary directories or gitignored `.agents/handoff/` paths so logs, environment details, or raw tokens never enter version control.

@@ -1012,26 +1012,26 @@ def check_skills(repo: Path, findings: list[Finding]) -> list[str]:
 
 
 def check_specs(repo: Path, skill_names: list[str], findings: list[Finding]) -> None:
-    tier1 = repo / "specs" / "skill" / "spec.md"
+    tier1 = repo / "openspec" / "specs" / "skill" / "spec.md"
     if not tier1.is_file() or not tier1.read_text(encoding="utf-8").strip():
         findings.append(
             Finding(
-                file="specs/skill/spec.md",
+                file="openspec/specs/skill/spec.md",
                 rule="spec-tier1-missing",
-                message="Tier 1 skill specification specs/skill/spec.md is missing or empty.",
-                fix="add specs/skill/spec.md defining global skill invariants.",
+                message="Tier 1 skill specification openspec/specs/skill/spec.md is missing or empty.",
+                fix="add openspec/specs/skill/spec.md defining global skill invariants.",
             )
         )
 
     for name in skill_names:
-        tier2 = repo / "specs" / "skill" / name / "spec.md"
+        tier2 = repo / "openspec" / "specs" / "skill" / name / "spec.md"
         if not tier2.is_file() or not tier2.read_text(encoding="utf-8").strip():
             findings.append(
                 Finding(
-                    file=f"specs/skill/{name}/spec.md",
+                    file=f"openspec/specs/skill/{name}/spec.md",
                     rule="spec-tier2-missing",
                     message=f"Tier 2 specification for skill '{name}' is missing or empty.",
-                    fix=f"add specs/skill/{name}/spec.md.",
+                    fix=f"add openspec/specs/skill/{name}/spec.md.",
                 )
             )
 

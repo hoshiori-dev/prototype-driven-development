@@ -160,3 +160,19 @@ labels *flags:
 # Digest one failed GitHub Actions run into a compact JSON failure summary.
 ci-log run_id *flags:
     uv run --no-project --python 3.12 scripts/run_log_digest.py --repo hoshiori-dev/prototype-driven-development --run-id "$1" "${@:2}"
+
+# Strictly validate all OpenSpec specifications and active changes.
+spec-check:
+    openspec validate --all --strict --no-interactive
+
+# Summarize OpenSpec changes touched between base and head commits.
+spec-status base="origin/main" head="HEAD":
+    uv run --no-project --python 3.12 scripts/spec_changes.py status --base "$1" --head "$2"
+
+# Check that no unarchived OpenSpec changes remain in openspec/changes/.
+spec-archived:
+    uv run --no-project --python 3.12 scripts/spec_changes.py check --all
+
+# Validate and safely archive one completed OpenSpec change (human-authorised only).
+spec-archive id *flags:
+    uv run --no-project --python 3.12 scripts/spec_changes.py archive "$1" "${@:2}"

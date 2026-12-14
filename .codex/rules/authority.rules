@@ -23,6 +23,9 @@ prefix_rule(pattern = ["just", "rollback"], decision = "allow", justification = 
 prefix_rule(pattern = ["just", "publish-check"], decision = "allow", justification = "Run pre-publication secret and privacy checks.")
 prefix_rule(pattern = ["just", "pr-check"], decision = "allow", justification = "Validate pull request metadata locally.")
 prefix_rule(pattern = ["just", "ci-log"], decision = "allow", justification = "Read failed CI run log tails.")
+prefix_rule(pattern = ["just", "spec-check"], decision = "allow", justification = "Run strict OpenSpec validation.")
+prefix_rule(pattern = ["just", "spec-status"], decision = "allow", justification = "Inspect OpenSpec changes touched in a git range.")
+prefix_rule(pattern = ["just", "spec-archived"], decision = "allow", justification = "Verify no active unarchived OpenSpec changes remain.")
 
 prefix_rule(
     pattern = ["git", "reset", "--hard"],

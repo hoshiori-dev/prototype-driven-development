@@ -1,0 +1,84 @@
+# Pull request validation and OpenSpec archive readiness gate.
+# Zero write permissions and zero secrets: processes untrusted PR title/body via env vars.
+name: pr
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr:
+    name: checks / pr
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-tools
+        with:
+          pre-commit: "false"
+          openspec: "false"
+          betterleaks: "false"
+      - name: Validate PR title, body, checklist, and commit hygiene
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s' "$PR_TITLE" > /tmp/pr-title.txt
+          printf '%s' "$PR_BODY" > /tmp/pr-body.md
+          git log --format='%h %s' "${BASE_SHA}..${HEAD_SHA}" > /tmp/pr-commits.txt
+          draft_flag=""
+          if [ "$PR_DRAFT" = "true" ]; then
+            draft_flag="--draft"
+          fi
+          uv run --no-project --python 3.12 scripts/check_pr.py \
+            --title-file /tmp/pr-title.txt \
+            --body-file /tmp/pr-body.md \
+            --commits-file /tmp/pr-commits.txt \
+            --author "$PR_AUTHOR" \
+            $draft_flag
+
+  archive-verdict:
+    name: pr / archive-verdict
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.verdict.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tools
+        with:
+          openspec: "true"
+      - name: Check for active unarchived OpenSpec changes
+        id: verdict
+        run: |
+          if uv run --no-project --python 3.12 scripts/spec_changes.py check --all --no-validate; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  spec-archived:
+    name: checks / spec-archived
+    needs: [archive-verdict]
+    if: needs.archive-verdict.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No unarchived OpenSpec changes remain in openspec/changes/."

@@ -31,6 +31,9 @@
       "Bash(just pr-check*)",
       "Bash(just labels)",
       "Bash(just ci-log*)",
+      "Bash(just spec-check)",
+      "Bash(just spec-status*)",
+      "Bash(just spec-archived)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)"

@@ -46,9 +46,13 @@ def init_git_repo(repo: Path) -> str:
 
 
 def add_specs_and_manifests(repo: Path) -> None:
-    (repo / "specs" / "skill" / "demo-skill").mkdir(parents=True, exist_ok=True)
-    (repo / "specs" / "skill" / "spec.md").write_text("# Tier 1\n", encoding="utf-8")
-    (repo / "specs" / "skill" / "demo-skill" / "spec.md").write_text(
+    (repo / "openspec" / "specs" / "skill" / "demo-skill").mkdir(
+        parents=True, exist_ok=True
+    )
+    (repo / "openspec" / "specs" / "skill" / "spec.md").write_text(
+        "# Tier 1\n", encoding="utf-8"
+    )
+    (repo / "openspec" / "specs" / "skill" / "demo-skill" / "spec.md").write_text(
         "# Tier 2\n", encoding="utf-8"
     )
     res = run_script(GEN_SCRIPT, "--repo", str(repo))

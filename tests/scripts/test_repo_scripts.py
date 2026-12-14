@@ -134,9 +134,11 @@ def make_valid_repo(tmp_path: Path, *, with_script: bool = True) -> Path:
         tests_dir.mkdir(parents=True)
         (tests_dir / "test_helper.py").write_text("def test_ok():\n    assert True\n")
 
-    (repo / "specs" / "skill" / "demo-skill").mkdir(parents=True)
-    (repo / "specs" / "skill" / "spec.md").write_text("# Tier 1\n", encoding="utf-8")
-    (repo / "specs" / "skill" / "demo-skill" / "spec.md").write_text(
+    (repo / "openspec" / "specs" / "skill" / "demo-skill").mkdir(parents=True)
+    (repo / "openspec" / "specs" / "skill" / "spec.md").write_text(
+        "# Tier 1\n", encoding="utf-8"
+    )
+    (repo / "openspec" / "specs" / "skill" / "demo-skill" / "spec.md").write_text(
         "# Tier 2\n", encoding="utf-8"
     )
 
@@ -306,7 +308,7 @@ def test_check_plugin_script_hygiene_and_specs_and_agents(tmp_path: Path) -> Non
         encoding="utf-8",
     )
     (repo / "tests" / "scripts" / "test_helper.py").unlink()
-    (repo / "specs" / "skill" / "demo-skill" / "spec.md").unlink()
+    (repo / "openspec" / "specs" / "skill" / "demo-skill" / "spec.md").unlink()
     (repo / "AGENTS.md").write_text(
         "# Demo\n\nBad [link](missing.md) and `skills/nope.md` and `just missing-recipe`.\n",
         encoding="utf-8",

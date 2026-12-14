@@ -8,7 +8,7 @@
   },
   "skills": {
     "prototype-harness-setup": {
-      "spec_path": "specs/skill/prototype-harness-setup/spec.md",
+      "spec_path": "openspec/specs/skill/prototype-harness-setup/spec.md",
       "triggers": [
         {
           "id": "phs-trig-1",
@@ -76,7 +76,7 @@
       ]
     },
     "prototype-plan": {
-      "spec_path": "specs/skill/prototype-plan/spec.md",
+      "spec_path": "openspec/specs/skill/prototype-plan/spec.md",
       "triggers": [
         {
           "id": "pp-trig-1",
@@ -144,7 +144,7 @@
       ]
     },
     "gui-prototype": {
-      "spec_path": "specs/skill/gui-prototype/spec.md",
+      "spec_path": "openspec/specs/skill/gui-prototype/spec.md",
       "triggers": [
         {
           "id": "gp-trig-1",
@@ -213,7 +213,7 @@
       ]
     },
     "prototype-handoff": {
-      "spec_path": "specs/skill/prototype-handoff/spec.md",
+      "spec_path": "openspec/specs/skill/prototype-handoff/spec.md",
       "triggers": [
         {
           "id": "ph-trig-1",

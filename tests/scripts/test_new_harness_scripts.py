@@ -15,6 +15,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 import check_pr  # noqa: E402
 import check_publish  # noqa: E402
 import run_log_digest  # noqa: E402
+import spec_changes  # noqa: E402
 import sync_labels  # noqa: E402
 
 
@@ -189,3 +190,66 @@ def test_check_pr_validation_and_bot_exemption(tmp_path: Path) -> None:
         )
         == 0
     )
+
+
+def test_spec_changes_check_and_archive_guards(tmp_path: Path, monkeypatch) -> None:
+    repo = tmp_path / "openspec_repo"
+    repo.mkdir()
+    subprocess.run(
+        ["git", "init", "-b", "main"], cwd=repo, check=True, capture_output=True
+    )
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"], cwd=repo, check=True
+    )
+    (repo / "openspec" / "changes").mkdir(parents=True)
+    (repo / "README.md").write_text("# Demo\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "commit", "-m", "chore: init"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+
+    # Empty active changes -> check --all --no-validate passes
+    assert (
+        spec_changes.main(["--root", str(repo), "check", "--all", "--no-validate"]) == 0
+    )
+
+    # Active unarchived change -> check --all fails; --draft warns and passes
+    change = repo / "openspec" / "changes" / "add-feature"
+    change.mkdir()
+    (change / "proposal.md").write_text("# Proposal\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "commit", "-m", "feat: add change"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+
+    assert (
+        spec_changes.main(["--root", str(repo), "check", "--all", "--no-validate"]) == 1
+    )
+    assert (
+        spec_changes.main(
+            ["--root", str(repo), "check", "--all", "--draft", "--no-validate"]
+        )
+        == 0
+    )
+
+    # Archive refuses unrelated dirty files
+    (repo / "README.md").write_text("# Dirty\n", encoding="utf-8")
+    assert spec_changes.main(["--root", str(repo), "archive", "add-feature"]) == 1
+    (repo / "README.md").write_text("# Demo\n", encoding="utf-8")
+
+    # Clean tree + mocked openspec validator allows archive --dry-run
+    monkeypatch.setattr(spec_changes, "run_validator", lambda root, exe: True)
+    assert (
+        spec_changes.main(["--root", str(repo), "archive", "add-feature", "--dry-run"])
+        == 0
+    )
+
+    # Invalid change name rejects cleanly with exit 2
+    assert spec_changes.main(["--root", str(repo), "archive", "../escape"]) == 2

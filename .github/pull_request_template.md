@@ -5,7 +5,7 @@
 ## Related work
 
 <!-- Closes #<issue>: the closing keyword closes the issue on merge. -->
-<!-- harness: spec-workflow -->
+<!-- OpenSpec change: openspec/changes/<id>/ (or None for maintenance/bootstrap) -->
 
 ## Validation
 
