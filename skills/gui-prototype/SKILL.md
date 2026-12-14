@@ -12,7 +12,7 @@ Builds and exercises disposable GUI prototypes inside isolated `proto/<slug>` wo
 
 ## Rules on every step
 
-- **Strict isolation**: Never build prototype code or prototype routes inside the main branch or primary working directory; follow the ordered workspace selection in Step 1.
+- **Strict isolation (never merged to default branch)**: `proto/<slug>` is a dedicated, disposable prototype branch that MUST NEVER be merged or rebased into the repository's default branch (`main`/`master`), keeping default-branch commit history clean. Follow the ordered workspace selection in Step 1.
 - **Script invocation**: Always run `scripts/proto_worktree.py --help` first before using [proto_worktree.py](scripts/proto_worktree.py), and always invoke it via the relative path `scripts/proto_worktree.py` with `--repo <absolute-repo-path>`.
 - **Production UI stack, sanitized data**: Use the repository's real UI framework, styling system, and component primitives so visuals and interactions reflect reality, but use only deterministic, sanitized mock fixtures or local sandboxes—never real auth tokens, PII, secrets, or remote production databases.
 - **Honest visual reporting**: Report only visual results observed from actual rendered screenshots or running preview sessions; if headless native constraints block rendering, declare `visually unverified` and provide a human verification checklist.
@@ -38,6 +38,8 @@ Select workspace isolation in strict priority order—never pick randomly:
    - Use ONLY when the target project is not a git repository (`proto_worktree.py` exits `2`). Place all disposable prototype files under `prototypes/<slug>/`.
 
 If `.agents/knowledge/prototype-workflow.md` exists in the repo, read it to reuse the project's configured workbench run command and visual-feedback command.
+
+**Optional Remote Showcase (`proto/<slug>` only):** Prototype branches stay local by default. When human demo or team review requires sharing, the human (or agent only upon explicit user request, and only after verifying all fixtures are sanitized) may push `proto/<slug>` (`git push -u origin proto/<slug>`) so reviewers can pull and preview it—never open a merge PR into the default branch.
 
 ## 2. Mode A — Stage 2 Visual Prototype
 

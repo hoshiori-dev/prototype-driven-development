@@ -57,3 +57,7 @@ The agent SHALL inspect `--help` first and run `scripts/check_handoff.py` until 
 #### Scenario: Full OpenSpec handoff and non-destructive archival
 - **WHEN** `proto/filters` has a committed Stage 2 checkpoint and the user requests handoff
 - **THEN** the agent creates/validates OpenSpec artifacts via CLI, passes `scripts/check_handoff.py` cleanly, previews `scripts/archive_proto.py --dry-run` and obtains confirmation before archiving `proto/filters`, and finishes with a Fresh-Session Kickoff Brief forbidding `archive/proto/*`
+
+#### Scenario: Cleaning up a remote showcase branch after archival
+- **WHEN** `proto/filters` was previously pushed to a remote for demo/preview before archival
+- **THEN** `scripts/archive_proto.py` still executes locally without calling `git push`, never merges `proto/filters` into the default branch, and reminds the human to delete the remote preview branch (`git push origin --delete proto/filters`) after local archival

@@ -36,11 +36,15 @@ Governs what an agent that loaded `gui-prototype` observably does when building 
 
 ### Requirement: Ordered Workspace Isolation and Clean Script Hygiene
 
-The agent SHALL isolate prototype work strictly in priority order: (1) `scripts/proto_worktree.py create --repo <abs> --slug <slug>` (`../<repo>-proto-<slug>`, branch `proto/<slug>`), (2) fallback in-place `proto/<slug>` ONLY for single-path native toolchains after verifying a clean working tree, or (3) fallback `prototypes/<slug>/` ONLY for non-git repositories; the agent MUST inspect `scripts/proto_worktree.py --help` first and invoke it via relative path with `--repo <abs>`.
+The agent SHALL isolate prototype work on a dedicated, never-merged workspace in priority order: (1) `scripts/proto_worktree.py create --repo <abs> --slug <slug>` (`../<repo>-proto-<slug>`, branch `proto/<slug>`), (2) fallback in-place `proto/<slug>` ONLY for fixed-path native toolchains on a clean tree, or (3) fallback `prototypes/<slug>/` ONLY for non-git repos; inspect `--help` first and pass `--repo <abs>`.
 
 #### Scenario: Stage 2 isolated worktree setup
 - **WHEN** the user requests a visual prototype for `team-invites` in a standard git repository
 - **THEN** the agent checks `--help` and invokes `scripts/proto_worktree.py create --repo <abs> --slug team-invites`, making zero edits on `main`
+
+#### Scenario: Optional remote showcase without merging
+- **WHEN** the user explicitly asks to share `proto/<slug>` with others for a live demo or review
+- **THEN** only sanitized `proto/<slug>` commits may be pushed to the remote for others to pull and preview, without ever merging `proto/<slug>` into the default branch
 
 ### Requirement: Sanitized Stage 2 Visual Prototypes
 

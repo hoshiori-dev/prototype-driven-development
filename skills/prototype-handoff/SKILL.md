@@ -70,7 +70,7 @@ Only proceed after the human explicitly confirms that the contracts are complete
 4. Once the human explicitly confirms the dry-run summary, run:
    `scripts/archive_proto.py --repo <abs-repo> --slug <slug> --delete-branch --json`
    (For non-git `prototypes/<slug>/` fallback projects, confirm manual removal or archival with the user rather than forcing deletion.)
-5. Never run `git push`, `git worktree remove --force`, or `git branch -D`.
+5. Never merge `proto/<slug>` into the default branch (`main`/`master`), and never run `git push`, `git worktree remove --force`, or `git branch -D`. `archive/proto/<slug>` stays local by default; if `proto/<slug>` was previously pushed to a remote for demo or review, remind the human to delete that remote preview branch (`git push origin --delete proto/<slug>`) after archival.
 
 ## 5. Emit Fresh-Session Kickoff Brief & Role Handoff
 

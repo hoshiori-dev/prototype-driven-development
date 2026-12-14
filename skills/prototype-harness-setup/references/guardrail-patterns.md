@@ -177,7 +177,8 @@ Keep `AGENTS.md` additions to at most two lines:
 ```
 
 Outline for `.agents/knowledge/prototype-workflow.md`:
-- Isolation rule: `proto/<slug>` branch/worktree (or `prototypes/<slug>/` if non-git).
+- Isolation rule: dedicated `proto/<slug>` branch/worktree (or `prototypes/<slug>/` if non-git); never merged into the default branch (`main`/`master`), keeping main commit history free of prototype commits.
+- Optional remote showcase: `proto/<slug>` stays local by default; when shared for demo/preview (only after fixture sanitization and explicit human direction), push `proto/<slug>` alone for pulling and delete the remote preview branch after handoff archival.
 - Allowed workbench & visual-feedback task-runner commands (noting headless
   native desktop human-verification fallback).
 - Asset locations: persistent tokens (`DESIGN.md` / `tokens.json`), change specs
