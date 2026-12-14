@@ -9,6 +9,8 @@ and when asked what this environment can reach.
 
 Agents run inside the repository dev container configured by `.devcontainer/` on Linux with open outbound network access so `uv` can fetch managed Python toolchains/packages, `npx`/`openspec` can validate schemas, and `gh` can inspect or update GitHub repository state when authorised.
 
+Cloud environments bootstrap the pinned toolchain, Python/uv caches, and pre-commit hooks via `.agents/environment.json` and `.agents/setup_environment.sh`, reading CI tool pins from `.github/actions/setup-tools/action.yml` and `justfile`.
+
 ## Credentials
 
 - `SSH_AUTH_SOCK`: forwarded host SSH agent socket used by Git SSH operations if configured.
@@ -42,6 +44,7 @@ Change these only under the rule in `.agents/knowledge/checks.md`:
 
 - `.pre-commit-config.yaml` and `.github/workflows/*.yml`
 - `.claude/settings.json` and `.codex/rules/authority.rules`
+- `.agents/environment.json` and `.agents/setup_environment.sh`
 - `scripts/check_*.py` and `scripts/spec_changes.py`
 
 A refusal from a security rule, a read-only mount,

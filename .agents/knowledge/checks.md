@@ -37,3 +37,7 @@ Hard read-only, never changed by an agent: the `betterleaks` hook in `.pre-commi
 ## Output
 
 Every check runs with quiet flags (`-q`, `--no-banner`, `--redact`, `OPENSPEC_NO_UPDATE_CHECK=1`, `OPENSPEC_TELEMETRY=0`, `DO_NOT_TRACK=1`, `NO_COLOR=1`); read errors directly.
+
+## Toolchain pinning
+
+CI tool versions live in `.github/actions/setup-tools/action.yml` and `justfile`; the dev container configures its own in `.devcontainer/devcontainer.json`; cloud environments read the CI pins from `.github/actions/setup-tools/action.yml` and `justfile` via `.agents/environment.json` and `.agents/setup_environment.sh`. When one changes, check the others.
