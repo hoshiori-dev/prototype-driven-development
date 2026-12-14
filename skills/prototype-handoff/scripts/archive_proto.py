@@ -312,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Construct CLI parser with concrete usage examples."""
     examples = (
         "Examples:\n"
-        "  archive_proto.py --repo /abs/path/to/app --slug checkout-v2 --dry-run --json\n"
+        "  archive_proto.py --repo /abs/path/to/app --slug checkout-v2 --delete-branch --dry-run --json\n"
         "  archive_proto.py --repo /abs/path/to/app --slug checkout-v2 --delete-branch --json"
     )
     parser = argparse.ArgumentParser(

@@ -32,7 +32,7 @@ Rules on spec text and verification:
 - **Agent-owned**: `tasks.md` (updated cleanly as tasks complete).
 - **Ready-Before-Archive workflow**:
   1. When the change is complete and `just check` passes, run `just publish-check`, `just pr-check`, and the clean-context review in `.agents/knowledge/review.md`.
-  2. Push the branch and mark the PR ready **while keeping the OpenSpec change unarchived** under `openspec/changes/<id>/`. On a ready PR, `checks / spec-archived` stays withheld (`pr / archive-verdict` outputs `ready=false`) until the change is archived.
+  2. Push the branch and mark the PR ready **while keeping the OpenSpec change unarchived** under `openspec/changes/<id>/`. On a draft PR or a ready PR with active unarchived changes, `checks / spec-archived` fails until the PR is marked ready and the change is archived.
   3. Once the human maintainer reviews and explicitly authorises archival, run `just spec-archive <id>` on the PR branch, commit the archive, push, wait for `checks / spec-archived` and `checks / gate`, and leave Squash merge to the human maintainer.
 
 No automated job approves or archives a change; the human maintainer controls both.

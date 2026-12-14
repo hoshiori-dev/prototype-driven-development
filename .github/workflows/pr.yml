@@ -1,5 +1,6 @@
 # Pull request validation and OpenSpec archive readiness gate.
 # Zero write permissions and zero secrets: processes untrusted PR title/body via env vars.
+# No job-level `if:` on required jobs so skipped jobs can never satisfy GitHub Rulesets.
 name: pr
 
 on:
@@ -51,34 +52,26 @@ jobs:
             --author "$PR_AUTHOR" \
             $draft_flag
 
-  archive-verdict:
-    name: pr / archive-verdict
-    if: github.event.pull_request.draft == false
+  spec-archived:
+    name: checks / spec-archived
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      ready: ${{ steps.verdict.outputs.ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-tools
         with:
-          openspec: "true"
-      - name: Check for active unarchived OpenSpec changes
-        id: verdict
+          pre-commit: "false"
+          openspec: "false"
+          betterleaks: "false"
+      - name: Verify pull request is ready and zero unarchived OpenSpec changes remain
+        env:
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
-          if uv run --no-project --python 3.12 scripts/spec_changes.py check --all --no-validate; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+          if [ "$PR_DRAFT" = "true" ]; then
+            echo "Draft pull request: waiting until ready for review and OpenSpec changes are archived." >&2
+            exit 1
           fi
-
-  spec-archived:
-    name: checks / spec-archived
-    needs: [archive-verdict]
-    if: needs.archive-verdict.outputs.ready == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "No unarchived OpenSpec changes remain in openspec/changes/."
+          uv run --no-project --python 3.12 scripts/spec_changes.py check --all --no-validate

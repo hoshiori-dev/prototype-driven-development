@@ -65,7 +65,7 @@ Only proceed after the human explicitly confirms that the contracts are complete
 
 1. Run `scripts/archive_proto.py --help` first.
 2. Execute a dry run and present the exact plan (`tag`, `sha`, `worktree_to_remove`, `branch_to_delete`, `main_repo_clean`):
-   `scripts/archive_proto.py --repo <abs-repo> --slug <slug> --dry-run --json`
+   `scripts/archive_proto.py --repo <abs-repo> --slug <slug> --delete-branch --dry-run --json`
 3. If the worktree is dirty, stop and ask the user to commit a checkpoint in the prototype worktree first—never force-remove dirty worktrees.
 4. Once the human explicitly confirms the dry-run summary, run:
    `scripts/archive_proto.py --repo <abs-repo> --slug <slug> --delete-branch --json`

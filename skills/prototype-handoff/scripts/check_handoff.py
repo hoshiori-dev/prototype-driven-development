@@ -176,13 +176,23 @@ def detect_carrier(repo: Path, contract_dir: Path) -> str:
         )
     ):
         return "speckit"
-    if (contract_dir / "SPEC.md").is_file() or (repo / "SPEC.md").is_file():
+    if (
+        (contract_dir / "SPEC.md").is_file()
+        or (repo / "SPEC.md").is_file()
+        or (repo / ".agents" / "knowledge" / "spec-workflow.md").is_file()
+    ):
         return "lightweight"
     return "local"
 
 
-def collect_md_files(contract_dir: Path) -> list[Path]:
-    """Collect sorted markdown files under contract_dir, skipping cache/vcs dirs."""
+def collect_md_files(contract_dir: Path, carrier: str) -> list[Path]:
+    """Collect sorted markdown files for the detected carrier, skipping cache/vcs dirs."""
+    if carrier == "lightweight":
+        return [
+            contract_dir / name
+            for name in ("SPEC.md", "PLAN.md")
+            if (contract_dir / name).is_file()
+        ]
     ignored = {".git", "node_modules", "__pycache__", ".venv"}
     found: list[Path] = []
     for path in sorted(contract_dir.rglob("*.md")):
@@ -240,7 +250,8 @@ def check_completeness(
                         f"Create {contract_dir / req} with the required handoff section.",
                     )
                 )
-        spec_files = list((contract_dir / "specs").glob("*/spec.md"))
+        specs_root = contract_dir / "specs"
+        spec_files = sorted(specs_root.rglob("spec.md")) if specs_root.is_dir() else []
         if not spec_files:
             findings.append(
                 make_finding(
@@ -881,7 +892,7 @@ def main(argv: list[str] | None = None) -> int:
         return err.exit_code
 
     carrier = args.carrier or detect_carrier(repo, contract_dir)
-    md_files = collect_md_files(contract_dir)
+    md_files = collect_md_files(contract_dir, carrier)
 
     findings: list[dict[str, object]] = []
     findings.extend(

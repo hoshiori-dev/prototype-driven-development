@@ -441,3 +441,59 @@ def test_truncation_full_and_output_file(tmp_path: Path) -> None:
     d_full = json.loads(r_full.stdout)
     assert d_full["finding_count"] == 60
     assert json.loads(out_file.read_text(encoding="utf-8"))["finding_count"] == 60
+
+
+def test_lightweight_scope_spec_workflow_detect_and_nested_openspec(
+    tmp_path: Path,
+) -> None:
+    # 1. Lightweight repo-root contract_dir must ignore unrelated README.md
+    lw_repo = tmp_path / "lw_repo"
+    lw_repo.mkdir()
+    (lw_repo / "README.md").write_text(
+        "# App\n\n```tsx\nexport function Demo() { return <div />; }\n```\n",
+        encoding="utf-8",
+    )
+    (lw_repo / "SPEC.md").write_text(CLEAN_SECTIONS, encoding="utf-8")
+    res_lw = run_cli(["--repo", str(lw_repo), "--contract-dir", str(lw_repo), "--json"])
+    assert res_lw.returncode == 0, res_lw.stdout
+    d_lw = json.loads(res_lw.stdout)
+    assert d_lw["carrier"] == "lightweight"
+    assert d_lw["scanned_markdown_files"] == 1
+
+    # 2. .agents/knowledge/spec-workflow.md detects lightweight even when SPEC.md missing
+    lw_missing = tmp_path / "lw_missing"
+    (lw_missing / ".agents" / "knowledge").mkdir(parents=True)
+    (lw_missing / ".agents" / "knowledge" / "spec-workflow.md").write_text(
+        "Read this when changing specs.\n", encoding="utf-8"
+    )
+    res_miss = run_cli(
+        ["--repo", str(lw_missing), "--contract-dir", str(lw_missing), "--json"]
+    )
+    assert res_miss.returncode == 1
+    d_miss = json.loads(res_miss.stdout)
+    assert d_miss["carrier"] == "lightweight"
+    assert any(f["rule"] == "missing-required-file" for f in d_miss["findings"])
+
+    # 3. Nested OpenSpec capability spec (specs/skill/demo/spec.md) passes
+    os_repo = tmp_path / "os_repo"
+    (os_repo / "openspec").mkdir(parents=True)
+    (os_repo / "openspec" / "config.yaml").write_text(
+        "schema: spec-driven\n", encoding="utf-8"
+    )
+    os_c = os_repo / "openspec" / "changes" / "nested-cap"
+    nested_spec = os_c / "specs" / "skill" / "demo"
+    nested_spec.mkdir(parents=True)
+    (os_c / "proposal.md").write_text(
+        "# Proposal\n\n## Brief\nGoals.\n\n## Decision Questions\n- [x] Done.\n",
+        encoding="utf-8",
+    )
+    (os_c / "design.md").write_text(
+        "# Design\n\n## States Matrix\nCovered.\n\n## Interactions\nKeyboard.\n",
+        encoding="utf-8",
+    )
+    (nested_spec / "spec.md").write_text(
+        "# Nested Spec\n\n## Acceptance\n- Passes.\n", encoding="utf-8"
+    )
+    res_os = run_cli(["--repo", str(os_repo), "--contract-dir", str(os_c), "--json"])
+    assert res_os.returncode == 0, res_os.stdout
+    assert json.loads(res_os.stdout)["ok"] is True
