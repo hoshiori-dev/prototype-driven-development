@@ -1,6 +1,7 @@
 ---
 name: prototype-handoff
-description: Enforces the Chinese-wall reset from GUI prototype to clean-room production: detects the repo's spec carrier (OpenSpec, Spec-Kit, Lightweight SPEC, or local handoff), compiles implementation-free contracts across three artifact lifespans, runs anti-anchoring and completeness checks, archives proto/<slug>, and outputs a fresh-session kickoff brief. Not for writing prototype or production code, or approving/merging specs.
+description: >-
+  Enforces the Chinese-wall reset from GUI prototype to clean-room production: detects the repo's spec carrier (OpenSpec, Spec-Kit, Lightweight SPEC, or local handoff), compiles implementation-free contracts across three artifact lifespans, runs anti-anchoring and completeness checks, archives proto/<slug>, and outputs a fresh-session kickoff brief. Not for writing prototype or production code, or approving/merging specs.
 license: Apache-2.0
 compatibility: Requires git and Python 3.10+ (or uv) to run bundled scripts.
 ---

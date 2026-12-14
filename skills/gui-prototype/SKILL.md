@@ -1,6 +1,7 @@
 ---
 name: gui-prototype
-description: Builds and exercises disposable GUI prototypes in isolated proto/<slug> worktrees or workbenches using the production UI stack: Stage 2 frontend-only visual prototypes with deterministic mock fixtures, an in-app State Switcher, and exhaustive state-matrix captures; and Stage 3 functional prototypes or technical spikes measuring real local logic and pitfalls. Not for repo harness setup, contract handoff, or clean-room production code.
+description: >-
+  Builds and exercises disposable GUI prototypes in isolated proto/<slug> worktrees or workbenches using the production UI stack: Stage 2 frontend-only visual prototypes with deterministic mock fixtures, an in-app State Switcher, and exhaustive state-matrix captures; and Stage 3 functional prototypes or technical spikes measuring real local logic and pitfalls. Not for repo harness setup, contract handoff, or clean-room production code.
 license: Apache-2.0
 compatibility: Requires git and Python 3.10+ (or uv) to run bundled scripts.
 ---
