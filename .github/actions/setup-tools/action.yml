@@ -7,6 +7,9 @@ inputs:
   betterleaks:
     description: Install betterleaks ("true" or "false").
     default: "false"
+  openspec:
+    description: Install openspec CLI ("true" or "false").
+    default: "false"
 runs:
   using: composite
   steps:
@@ -20,6 +23,10 @@ runs:
       if: inputs.pre-commit == 'true'
       shell: bash
       run: uv tool install pre-commit==4.7.0
+    - name: Install openspec
+      if: inputs.openspec == 'true'
+      shell: bash
+      run: npm install -g @fission-ai/openspec@2.3.0
     - name: Install betterleaks
       if: inputs.betterleaks == 'true'
       shell: bash

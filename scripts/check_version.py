@@ -118,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif cmp_val > 0:
             _check_tag_order(repo, version, findings)
+    elif base_version is None:
+        _check_tag_order(repo, version, findings)
 
     return _emit(args.json, version, args.base, findings)
 

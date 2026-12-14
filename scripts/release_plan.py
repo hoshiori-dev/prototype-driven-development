@@ -132,6 +132,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 2
 
+        if before_version is None:
+            emit_plan(
+                {
+                    "should_release": False,
+                    "version": version,
+                    "tag": tag,
+                    "prerelease": prerelease,
+                    "sha": sha,
+                    "reason": f"initial plugin.json introduction at {version}; skipping auto-release",
+                },
+                as_json=args.json,
+                github_output=args.github_output,
+            )
+            return 0
+
         if before_version == version:
             emit_plan(
                 {

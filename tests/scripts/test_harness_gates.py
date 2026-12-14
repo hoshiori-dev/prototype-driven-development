@@ -279,3 +279,29 @@ def test_mark_internal_skills_check_and_idempotent_write(tmp_path: Path) -> None
     chk2 = run_script(MARK_INTERNAL_SCRIPT, "--repo", str(repo), "--check")
     assert chk2.returncode == 0
     assert "# Sync\n\nBody.\n" in skill_md.read_text(encoding="utf-8")
+
+
+def test_release_plan_and_check_version_bootstrap_guard(tmp_path: Path) -> None:
+    repo = tmp_path / "bootstrap"
+    repo.mkdir()
+    (repo / "README.md").write_text("# Init\n", encoding="utf-8")
+    c0 = init_git_repo(repo)
+
+    (repo / "plugin.json").write_text(
+        json.dumps({"name": "demo", "version": "0.1.0"}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", "plugin.json")
+    git(repo, "commit", "-m", "feat: add plugin.json")
+
+    chk = run_script(CHECK_VERSION_SCRIPT, "--repo", str(repo), "--base", c0, "--json")
+    assert chk.returncode == 0, chk.stderr
+    assert json.loads(chk.stdout)["ok"] is True
+
+    plan = run_script(
+        RELEASE_PLAN_SCRIPT, "--repo", str(repo), "--before", c0, "--json"
+    )
+    assert plan.returncode == 0, plan.stderr
+    data = json.loads(plan.stdout)
+    assert data["should_release"] is False
+    assert "initial plugin.json introduction" in data["reason"]
