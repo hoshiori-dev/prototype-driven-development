@@ -380,6 +380,18 @@ def check_completeness(
                     has_acceptance = True
                 if re.search(r"\b(?:feasibility|pitfalls?)\b", lower_title):
                     has_feasibility_pitfalls = True
+                if decision_section_level is not None and UNRESOLVED_MARKER_RE.search(
+                    title
+                ):
+                    findings.append(
+                        make_finding(
+                            str(md_path),
+                            idx,
+                            "unresolved-decision-question",
+                            "Unresolved marker (TBD/TODO/[OPEN]) inside Decision Questions heading.",
+                            "Replace TBD/TODO/[OPEN] with the finalized answer before handoff.",
+                        )
+                    )
                 continue
 
             if decision_section_level is not None:

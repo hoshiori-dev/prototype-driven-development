@@ -506,3 +506,34 @@ def test_lightweight_scope_spec_workflow_detect_and_nested_openspec(
     res_loc = run_cli(["--repo", str(loc_repo), "--contract-dir", str(loc_c), "--json"])
     assert res_loc.returncode == 0, res_loc.stdout
     assert json.loads(res_loc.stdout)["carrier"] == "local"
+
+
+def test_decision_question_subheading_unresolved_markers(tmp_path: Path) -> None:
+    repo = tmp_path / "repo_dq_heading"
+    contract = repo / ".agents" / "handoff" / "demo"
+    contract.mkdir(parents=True)
+
+    unresolved_md = CLEAN_SECTIONS.replace(
+        "## Decision Questions\n- [x] Currency display format: ISO code + symbol.\n- Shipping estimator: deferred to phase 2.",
+        "## Decision Questions\n### Q1: Tax rounding — TBD\n- Pending sign-off.",
+    )
+    handoff_file = contract / "HANDOFF.md"
+    handoff_file.write_text(unresolved_md, encoding="utf-8")
+
+    res_fail = run_cli(["--repo", str(repo), "--contract-dir", str(contract), "--json"])
+    assert res_fail.returncode == 1, res_fail.stdout
+    data_fail = json.loads(res_fail.stdout)
+    dq_findings = [
+        f for f in data_fail["findings"] if f["rule"] == "unresolved-decision-question"
+    ]
+    assert len(dq_findings) == 1
+    assert dq_findings[0]["line"] == 7
+
+    resolved_md = unresolved_md.replace(
+        "### Q1: Tax rounding — TBD\n- Pending sign-off.",
+        "### Q1: Tax rounding — Half-up\n- Confirmed for checkout totals.",
+    )
+    handoff_file.write_text(resolved_md, encoding="utf-8")
+    res_pass = run_cli(["--repo", str(repo), "--contract-dir", str(contract), "--json"])
+    assert res_pass.returncode == 0, res_pass.stdout
+    assert json.loads(res_pass.stdout)["ok"] is True

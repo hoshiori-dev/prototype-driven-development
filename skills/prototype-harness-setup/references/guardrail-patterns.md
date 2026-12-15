@@ -47,7 +47,7 @@ const ROOT = process.cwd();
 const PROD_ROOTS = ["src", "app", "packages"];
 const PROTO_IMPORT_RE =
   /(?:from\s+["']|require\(\s*["']|import\(\s*["'])([^"']*(?:^|\/)(?:prototypes|workbench|proto)(?:\/|["']))/;
-const PROTO_ROUTE_RE = /["'`]\/(?:__proto|prototypes|workbench)(?:\/|["'`])/;
+const PROTO_ROUTE_RE = /["'`]\/(?:__proto|prototypes|workbench|proto)(?:\/|["'`])/;
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"]);
 
 const findings = [];
