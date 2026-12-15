@@ -140,6 +140,35 @@ def count_dirty(path: Path) -> int:
     return len([line for line in res.stdout.splitlines() if line.strip()])
 
 
+def list_ignored_handoff_files(path: Path) -> list[str]:
+    """Return sorted gitignored files under `.agents/handoff` inside a worktree."""
+    handoff_dir = path / ".agents" / "handoff"
+    if not handoff_dir.exists():
+        return []
+    res = run_git(
+        path,
+        [
+            "status",
+            "--porcelain",
+            "-z",
+            "--untracked-files=all",
+            "--ignored=traditional",
+            "--",
+            ".agents/handoff",
+        ],
+    )
+    if res.returncode != 0:
+        raise CliError(
+            1,
+            str(path),
+            f"Failed to check ignored handoff assets: {res.stderr.strip()}",
+            "Ensure the directory is a valid git working tree.",
+        )
+    return sorted(
+        entry[3:] for entry in res.stdout.split("\0") if entry.startswith("!! ")
+    )
+
+
 def execute_archive(args: argparse.Namespace) -> tuple[int, dict[str, object]]:
     """Run archive validation, dry-run preview, or safe tag/remove/delete."""
     repo_root = validate_repo(args.repo)
@@ -220,6 +249,29 @@ def execute_archive(args: argparse.Namespace) -> tuple[int, dict[str, object]]:
                 (
                     f"Commit a checkpoint in {attached_wt} first "
                     "(e.g. `git commit -m 'checkpoint: pre-archive'`) before archiving."
+                ),
+            )
+        ignored_handoff = list_ignored_handoff_files(attached_wt)
+        if ignored_handoff:
+            sample = ", ".join(ignored_handoff[:3])
+            more = (
+                f" (+{len(ignored_handoff) - 3} more)"
+                if len(ignored_handoff) > 3
+                else ""
+            )
+            raise CliError(
+                1,
+                str(attached_wt / ".agents" / "handoff"),
+                (
+                    f"Attached prototype worktree contains {len(ignored_handoff)} "
+                    f"gitignored handoff file(s) ({sample}{more}) that "
+                    "`git worktree remove` would permanently delete."
+                ),
+                (
+                    f"Relocate them to the main repository checkout under "
+                    f"{repo_root / '.agents' / 'handoff'} (for example, "
+                    f"{repo_root / '.agents' / 'handoff' / slug / 'states'}) "
+                    "before archiving."
                 ),
             )
 

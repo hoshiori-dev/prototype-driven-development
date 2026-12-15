@@ -321,3 +321,184 @@ def test_untracked_worktree_rejected_when_show_untracked_files_no(
         check=False,
     )
     assert branch_check.returncode == 0
+
+
+def test_ignored_handoff_captures_preserved_before_removal(tmp_path: Path) -> None:
+    repo = tmp_path / "app"
+    init_git_repo(repo)
+    (repo / ".gitignore").write_text(
+        ".agents/handoff/*/states/\nnode_modules/\n", encoding="utf-8"
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "add", ".gitignore"], check=True, capture_output=True
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-m", "chore: ignore handoff states"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "status.showUntrackedFiles", "no"],
+        check=True,
+        capture_output=True,
+    )
+
+    create_res = subprocess.run(
+        [
+            sys.executable,
+            str(WORKTREE_SCRIPT),
+            "create",
+            "--repo",
+            str(repo),
+            "--slug",
+            "captures",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert create_res.returncode == 0
+
+    wt = tmp_path / "app-proto-captures"
+    (wt / "proto.txt").write_text("prototype screen\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "-C", str(wt), "add", "proto.txt"], check=True, capture_output=True
+    )
+    subprocess.run(
+        ["git", "-C", str(wt), "commit", "-m", "checkpoint: stage-2 visual baseline"],
+        check=True,
+        capture_output=True,
+    )
+
+    wt_states = wt / ".agents" / "handoff" / "captures" / "states"
+    (wt_states / "dark").mkdir(parents=True)
+    default_png = wt_states / "default.png"
+    empty_png = wt_states / "dark" / "empty.png"
+    default_png.write_bytes(b"png-default")
+    empty_png.write_bytes(b"png-empty")
+
+    ignored_nm = wt / "node_modules" / "pkg" / "index.js"
+    ignored_nm.parent.mkdir(parents=True)
+    ignored_nm.write_text("export {};\n", encoding="utf-8")
+
+    # Dry run must refuse removal while ignored handoff files remain in worktree
+    dry_res = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--slug",
+            "captures",
+            "--delete-branch",
+            "--dry-run",
+            "--json",
+        ]
+    )
+    assert dry_res.returncode == 1
+    assert "gitignored handoff" in dry_res.stderr
+    assert "Relocate" in dry_res.stderr
+    assert wt.exists()
+    assert default_png.is_file()
+    assert empty_png.is_file()
+    assert (
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "show-ref",
+                "--verify",
+                "refs/tags/archive/proto/captures",
+            ],
+            capture_output=True,
+            check=False,
+        ).returncode
+        != 0
+    )
+
+    # Real archive must also refuse without creating tag, deleting wt, or deleting branch
+    refused_res = run_cli(
+        ["--repo", str(repo), "--slug", "captures", "--delete-branch", "--json"]
+    )
+    assert refused_res.returncode == 1
+    assert wt.exists()
+    assert default_png.is_file()
+    assert empty_png.is_file()
+    assert (
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "show-ref",
+                "--verify",
+                "refs/heads/proto/captures",
+            ],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+    assert (
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "show-ref",
+                "--verify",
+                "refs/tags/archive/proto/captures",
+            ],
+            capture_output=True,
+            check=False,
+        ).returncode
+        != 0
+    )
+
+    # Relocate captures to main checkout, leaving empty states/dark dir and node_modules in wt
+    main_states = repo / ".agents" / "handoff" / "captures" / "states"
+    (main_states / "dark").mkdir(parents=True)
+    moved_default = main_states / "default.png"
+    moved_empty = main_states / "dark" / "empty.png"
+    default_png.rename(moved_default)
+    empty_png.rename(moved_empty)
+    assert (wt_states / "dark").is_dir()
+    assert ignored_nm.is_file()
+
+    ok_res = run_cli(
+        ["--repo", str(repo), "--slug", "captures", "--delete-branch", "--json"]
+    )
+    assert ok_res.returncode == 0, ok_res.stderr
+    assert json.loads(ok_res.stdout)["status"] == "archived"
+    assert not wt.exists()
+    assert (
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "show-ref",
+                "--verify",
+                "refs/tags/archive/proto/captures",
+            ],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+    assert (
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "show-ref",
+                "--verify",
+                "refs/heads/proto/captures",
+            ],
+            capture_output=True,
+            check=False,
+        ).returncode
+        != 0
+    )
+    assert moved_default.read_bytes() == b"png-default"
+    assert moved_empty.read_bytes() == b"png-empty"

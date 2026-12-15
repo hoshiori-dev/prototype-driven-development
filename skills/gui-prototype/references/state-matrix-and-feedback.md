@@ -35,7 +35,7 @@ Every Stage 2 prototype must cover and verify all applicable dimensions below:
 ### When automated rendering is available (Web / Electron / Headless Browser)
 
 1. Boot the isolated workbench dev server from `proto/<slug>` (using the command in `.agents/knowledge/prototype-workflow.md` if present).
-2. Drive each State Matrix cell (`default`, `empty`, `loading`, `error`, `overflow`, min/max `viewport`, `theme`) and save screenshots under a local staging directory (e.g., `.agents/handoff/<slug>/states/<state>.png`).
+2. Drive each State Matrix cell (`default`, `empty`, `loading`, `error`, `overflow`, min/max `viewport`, `theme`) and save screenshots under the main repository checkout's local staging directory (e.g., `<main-repo>/.agents/handoff/<slug>/states/<state>.png`), outside the disposable `proto/<slug>` worktree so worktree archival never deletes gitignored captures.
 3. Inspect the actual rendered images for:
    - Text truncation, clipping, or overlapping elements
    - Horizontal scrollbars at minimum supported viewport

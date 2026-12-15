@@ -30,7 +30,7 @@ Read [spec-carrier-mapping.md](references/spec-carrier-mapping.md) when mapping 
 2. **Detect Visual Asset Policy**:
    - Check `.gitattributes` for Git LFS tracking on images (`*.png`, `*.webp`, `*.jpg`).
    - If LFS is enabled for images, store verified state-matrix captures in the repo's LFS-tracked handoff/design asset directory.
-   - Otherwise, store heavy state-matrix captures in gitignored `.agents/handoff/<slug>/states/` so raw screenshots never bloat regular git history.
+   - Otherwise, store heavy state-matrix captures in the main repository checkout's gitignored `.agents/handoff/<slug>/states/` (outside the disposable `proto/<slug>` worktree) so raw screenshots never bloat regular git history and survive worktree archival.
 
 ## 2. Compile Three-Lifespan Contracts
 
@@ -66,7 +66,7 @@ Only proceed after the human explicitly confirms that the contracts are complete
 1. Run `scripts/archive_proto.py --help` first.
 2. Execute a dry run and present the exact plan (`tag`, `sha`, `worktree_to_remove`, `branch_to_delete`, `main_repo_clean`):
    `scripts/archive_proto.py --repo <abs-repo> --slug <slug> --delete-branch --dry-run --json`
-3. If the worktree is dirty, stop and ask the user to commit a checkpoint in the prototype worktree first—never force-remove dirty worktrees.
+3. If the worktree is dirty or still holds gitignored handoff captures under `.agents/handoff/`, stop and ask the user to commit a checkpoint in the prototype worktree and relocate those ignored captures to the main repository checkout first—never force-remove dirty worktrees.
 4. Once the human explicitly confirms the dry-run summary, run:
    `scripts/archive_proto.py --repo <abs-repo> --slug <slug> --delete-branch --json`
    (For non-git `prototypes/<slug>/` fallback projects, confirm manual removal or archival with the user rather than forcing deletion.)
