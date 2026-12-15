@@ -332,7 +332,7 @@ def cmd_status(args: argparse.Namespace) -> tuple[int, dict[str, object]]:
             "Run `git worktree prune` or recreate the worktree.",
         )
 
-    porcelain = run_git(wt_path, ["status", "--porcelain"])
+    porcelain = run_git(wt_path, ["status", "--porcelain", "--untracked-files=all"])
     if porcelain.returncode != 0:
         raise CliError(
             1,

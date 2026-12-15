@@ -268,3 +268,56 @@ def test_tag_conflict_refused(tmp_path: Path) -> None:
     res = run_cli(["--repo", str(repo), "--slug", "conflict", "--json"])
     assert res.returncode == 1
     assert "differs from branch SHA" in res.stderr
+
+
+def test_untracked_worktree_rejected_when_show_untracked_files_no(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "app"
+    init_git_repo(repo)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "status.showUntrackedFiles", "no"],
+        check=True,
+        capture_output=True,
+    )
+
+    create_res = subprocess.run(
+        [
+            sys.executable,
+            str(WORKTREE_SCRIPT),
+            "create",
+            "--repo",
+            str(repo),
+            "--slug",
+            "untracked-guard",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert create_res.returncode == 0
+    wt = tmp_path / "app-proto-untracked-guard"
+    draft = wt / "draft.txt"
+    draft.write_text("unsaved prototype draft\n", encoding="utf-8")
+
+    res = run_cli(
+        ["--repo", str(repo), "--slug", "untracked-guard", "--delete-branch", "--json"]
+    )
+    assert res.returncode == 1
+    assert "1 uncommitted" in res.stderr
+    assert wt.exists()
+    assert draft.is_file()
+    branch_check = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "show-ref",
+            "--verify",
+            "refs/heads/proto/untracked-guard",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert branch_check.returncode == 0

@@ -128,8 +128,8 @@ def find_attached_worktree(repo_root: Path, branch_ref: str) -> Path | None:
 
 
 def count_dirty(path: Path) -> int:
-    """Return number of dirty entries reported by `git status --porcelain`."""
-    res = run_git(path, ["status", "--porcelain"])
+    """Return number of dirty entries reported by `git status --porcelain --untracked-files=all`."""
+    res = run_git(path, ["status", "--porcelain", "--untracked-files=all"])
     if res.returncode != 0:
         raise CliError(
             1,
@@ -251,7 +251,16 @@ def execute_archive(args: argparse.Namespace) -> tuple[int, dict[str, object]]:
 
     removed_wt: str | None = None
     if attached_wt is not None:
-        rm_res = run_git(repo_root, ["worktree", "remove", str(attached_wt)])
+        rm_res = run_git(
+            repo_root,
+            [
+                "-c",
+                "status.showUntrackedFiles=all",
+                "worktree",
+                "remove",
+                str(attached_wt),
+            ],
+        )
         if rm_res.returncode != 0:
             raise CliError(
                 1,

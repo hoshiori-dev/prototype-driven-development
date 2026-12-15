@@ -264,6 +264,18 @@ def test_status_commits_and_checkpoints(tmp_path: Path) -> None:
     assert d2["latest_commit"]["subject"] == "wip: notes"
     assert d2["latest_checkpoint"] == "checkpoint: stage-2 visual baseline"
 
+    # Untracked files remain reported even when status.showUntrackedFiles=no
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "status.showUntrackedFiles", "no"],
+        check=True,
+        capture_output=True,
+    )
+    st3 = run_cli(["status", "--repo", str(repo), "--slug", "ui-spike", "--json"])
+    assert st3.returncode == 0
+    d3 = json.loads(st3.stdout)
+    assert d3["clean"] is False
+    assert d3["dirty_count"] == 1
+
 
 def test_list_truncation_full_and_output(tmp_path: Path) -> None:
     repo = tmp_path / "app"
