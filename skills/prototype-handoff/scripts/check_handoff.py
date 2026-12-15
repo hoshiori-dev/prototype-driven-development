@@ -95,6 +95,7 @@ UNCHECKED_BOX_RE = re.compile(r"^\s*[-*]\s*\[\s\]")
 UNRESOLVED_MARKER_RE = re.compile(r"(?i)(?:\bTBD\b|\bTODO\b|\[OPEN\])")
 CSS_CUSTOM_PROP_RE = re.compile(r"--[A-Za-z0-9_-]+\s*:")
 JSONC_COMMENT_RE = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*')
+SPECKIT_DIR_RE = re.compile(r"^\d{3,}-[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 class CliError(Exception):
@@ -159,6 +160,25 @@ def validate_optional_abs(raw_path: str | None, flag_name: str) -> Path | None:
     return Path(raw_path).resolve()
 
 
+def _has_speckit_layout(repo: Path, contract_dir: Path) -> bool:
+    """Return True when contract_dir or repo/specs matches Spec-Kit's specs/NNN-<name>/ layout."""
+    if (
+        contract_dir.parent.name == "specs"
+        and SPECKIT_DIR_RE.match(contract_dir.name) is not None
+    ):
+        return True
+    specs_dir = repo / "specs"
+    if specs_dir.is_dir():
+        try:
+            return any(
+                entry.is_dir() and SPECKIT_DIR_RE.match(entry.name) is not None
+                for entry in specs_dir.iterdir()
+            )
+        except OSError:
+            return False
+    return False
+
+
 def detect_carrier(repo: Path, contract_dir: Path) -> str:
     """Auto-detect spec carrier from repo and contract_dir markers."""
     if (repo / "openspec" / "config.yaml").is_file() or (
@@ -168,6 +188,7 @@ def detect_carrier(repo: Path, contract_dir: Path) -> str:
     if (
         (repo / ".specify").exists()
         or (contract_dir / ".specify").exists()
+        or _has_speckit_layout(repo, contract_dir)
         or (
             (contract_dir / "spec.md").is_file()
             and (contract_dir / "plan.md").is_file()

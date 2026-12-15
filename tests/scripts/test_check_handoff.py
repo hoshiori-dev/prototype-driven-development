@@ -665,3 +665,94 @@ def test_manifest_per_state_verification(tmp_path: Path) -> None:
     override_rules = {f["rule"] for f in json.loads(res_override.stdout)["findings"]}
     assert "states-missing-core" in override_rules
     assert "states-missing-edge-or-manifest" in override_rules
+
+
+def test_speckit_numbered_layout_autodetect_without_specify(tmp_path: Path) -> None:
+    # 1. specs/001-checkout/ without .specify/ and missing plan.md must detect speckit and fail
+    repo = tmp_path / "repo_sk"
+    cdir = repo / "specs" / "001-checkout"
+    cdir.mkdir(parents=True)
+    (cdir / "spec.md").write_text(CLEAN_SECTIONS, encoding="utf-8")
+
+    res_missing_plan = run_cli(
+        ["--repo", str(repo), "--contract-dir", str(cdir), "--json"]
+    )
+    assert res_missing_plan.returncode == 1, res_missing_plan.stdout
+    d_missing_plan = json.loads(res_missing_plan.stdout)
+    assert d_missing_plan["carrier"] == "speckit"
+    missing_plan_files = [
+        Path(f["file"]).name
+        for f in d_missing_plan["findings"]
+        if f["rule"] == "missing-required-file"
+    ]
+    assert "plan.md" in missing_plan_files
+
+    res_stage3_missing = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--contract-dir",
+            str(cdir),
+            "--stage3-used",
+            "--json",
+        ]
+    )
+    assert res_stage3_missing.returncode == 1, res_stage3_missing.stdout
+    d_stage3 = json.loads(res_stage3_missing.stdout)
+    assert d_stage3["carrier"] == "speckit"
+    missing_stage3_files = {
+        Path(f["file"]).name
+        for f in d_stage3["findings"]
+        if f["rule"] == "missing-required-file"
+    }
+    assert {"plan.md", "research.md"}.issubset(missing_stage3_files)
+    assert any(
+        f["rule"] == "missing-semantic-section"
+        and "Feasibility & Pitfalls" in f["message"]
+        for f in d_stage3["findings"]
+    )
+
+    # 2. Adding plan.md passes default check; adding research.md passes --stage3-used
+    (cdir / "plan.md").write_text("# Plan\n\n- Tokens: DESIGN.md\n", encoding="utf-8")
+    res_plan_ok = run_cli(["--repo", str(repo), "--contract-dir", str(cdir), "--json"])
+    assert res_plan_ok.returncode == 0, res_plan_ok.stdout
+    assert json.loads(res_plan_ok.stdout)["carrier"] == "speckit"
+
+    (cdir / "research.md").write_text(
+        "# Research\n\n## Feasibility & Pitfalls\nMeasured 12ms.\n",
+        encoding="utf-8",
+    )
+    res_stage3_ok = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--contract-dir",
+            str(cdir),
+            "--stage3-used",
+            "--json",
+        ]
+    )
+    assert res_stage3_ok.returncode == 0, res_stage3_ok.stdout
+    assert json.loads(res_stage3_ok.stdout)["carrier"] == "speckit"
+
+    # 3. Non-numbered specs/notes/ without .specify/ must NOT be misclassified as speckit
+    repo_non_num = tmp_path / "repo_non_num"
+    notes_dir = repo_non_num / "specs" / "notes"
+    notes_dir.mkdir(parents=True)
+    (notes_dir / "contract.md").write_text(CLEAN_SECTIONS, encoding="utf-8")
+    res_non_num = run_cli(
+        ["--repo", str(repo_non_num), "--contract-dir", str(notes_dir), "--json"]
+    )
+    assert res_non_num.returncode == 0, res_non_num.stdout
+    assert json.loads(res_non_num.stdout)["carrier"] == "local"
+
+    # 4. Priority check: OpenSpec still wins when openspec/config.yaml coexists with specs/001-checkout/
+    repo_prio = tmp_path / "repo_prio"
+    os_c = repo_prio / "openspec" / "changes" / "c1"
+    build_openspec_contract(repo_prio, os_c)
+    (repo_prio / "specs" / "001-checkout").mkdir(parents=True)
+    res_prio = run_cli(
+        ["--repo", str(repo_prio), "--contract-dir", str(os_c), "--json"]
+    )
+    assert res_prio.returncode == 0, res_prio.stdout
+    assert json.loads(res_prio.stdout)["carrier"] == "openspec"
