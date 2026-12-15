@@ -171,14 +171,33 @@ ensure_openspec() {
     printf 'npm is required in PATH to install @fission-ai/openspec@%s\n' "$OPENSPEC_VERSION" >&2
     return 1
   fi
-  local global_prefix
+  local global_prefix=""
   global_prefix="$(npm prefix -g 2>/dev/null || true)"
-  if [ -n "$global_prefix" ] && [ -w "$global_prefix" ] && { [ ! -e "$global_prefix/lib" ] || [ -w "$global_prefix/lib" ]; }; then
+  global_prefix="${global_prefix%/}"
+  local is_non_system_writable=0
+  if [ -n "$global_prefix" ]; then
+    case "$global_prefix" in
+      /usr|/usr/local) ;;
+      *)
+        if [ -w "$global_prefix" ] && { [ ! -e "$global_prefix/lib" ] || [ -w "$global_prefix/lib" ]; }; then
+          is_non_system_writable=1
+        fi
+        ;;
+    esac
+  fi
+
+  if [ "$is_non_system_writable" -eq 1 ]; then
     npm install --global --no-fund --no-audit "@fission-ai/openspec@${OPENSPEC_VERSION}"
   else
     npm install --global --prefix "$HOME/.local" --no-fund --no-audit "@fission-ai/openspec@${OPENSPEC_VERSION}"
   fi
   hash -r
+  current_version="$(OPENSPEC_TELEMETRY=0 OPENSPEC_NO_UPDATE_CHECK=1 openspec --version 2>/dev/null | tr -d '\r' | tail -n 1 || true)"
+  if [ "$current_version" != "$OPENSPEC_VERSION" ]; then
+    printf 'Expected openspec %s on PATH after install, got: %s (resolved: %s)\n' \
+      "$OPENSPEC_VERSION" "${current_version:-none}" "$(command -v openspec 2>/dev/null || echo 'not found')" >&2
+    return 1
+  fi
 }
 
 ensure_betterleaks() {
@@ -232,18 +251,18 @@ main() {
 
   mkdir -p "$HOME/.local/bin"
 
-  (
-    flock 9
-    ensure_bashrc_path
-    export_effective_path
-    ensure_uv
-    ensure_python
-    ensure_uv_tools
-    ensure_openspec
-    ensure_betterleaks
-  ) 9>"$HOME/.local/.env-setup.lock"
-
+  exec 9>"$HOME/.local/.env-setup.lock"
+  flock 9
+  ensure_bashrc_path
   export_effective_path
+  ensure_uv
+  ensure_python
+  ensure_uv_tools
+  ensure_openspec
+  ensure_betterleaks
+  flock -u 9
+  exec 9>&-
+
   hash -r
   cd "$REPO_ROOT"
   UV_PYTHON_PREFERENCE=only-managed uvx "ruff@${RUFF_VERSION}" --version >/dev/null
