@@ -1,0 +1,119 @@
+# Two-stage least-privilege release workflow:
+# 1) verify-and-build (read-only): decides release plan, runs full verification,
+#    builds & validates dist/ archives, and uploads verified artifacts.
+# 2) publish (contents: write): re-verifies tag order, downloads verified dist/,
+#    verifies SHA-256 checksums, and creates the GitHub release without running
+#    repository build scripts under write permissions.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: ["plugin.json"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    name: release / verify-and-build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      should_release: ${{ steps.plan.outputs.should_release }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ./.github/actions/setup-tools
+        with:
+          betterleaks: "true"
+      - id: plan
+        name: Decide whether to release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            just release-plan --dispatch --github-output "$GITHUB_OUTPUT"
+          else
+            just release-plan --before "$BEFORE_SHA" --github-output "$GITHUB_OUTPUT"
+          fi
+      - if: steps.plan.outputs.should_release == 'true'
+        name: Run full verification and build release bundle
+        env:
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          just check-fast
+          just dist --tag "$RELEASE_TAG"
+          just dist-check
+          just secrets
+          just secrets-commits
+      - if: steps.plan.outputs.should_release == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-bundle
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: release / publish
+    needs: verify-and-build
+    if: needs.verify-and-build.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-and-build.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ./.github/actions/setup-tools
+      - id: recheck
+        name: Re-verify SemVer tag order
+        run: just release-plan --dispatch --github-output "$GITHUB_OUTPUT"
+      - if: steps.recheck.outputs.should_release == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-bundle
+          path: dist/
+      - if: steps.recheck.outputs.should_release == 'true'
+        name: Verify checksums and publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          TARGET_SHA: ${{ needs.verify-and-build.outputs.sha }}
+          IS_PRERELEASE: ${{ needs.verify-and-build.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c ./*.sha256)
+          args=(
+            "$RELEASE_TAG"
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+            --target "$TARGET_SHA"
+            --generate-notes
+            --title "$RELEASE_TAG"
+          )
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${args[@]}"

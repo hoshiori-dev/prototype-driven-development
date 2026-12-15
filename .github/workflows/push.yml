@@ -1,0 +1,31 @@
+# Fast feedback on every push to a branch other than main: `just check-fast`
+# without installing openspec, pre-commit, or betterleaks. Full checks run on PRs
+# and on main; secret scanning has its own workflow (secret.yml).
+name: push
+
+on:
+  push:
+    branches-ignore: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: push / check-fast
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tools
+        with:
+          pre-commit: "false"
+          openspec: "false"
+          betterleaks: "false"
+      - run: just check-fast

@@ -1,0 +1,14 @@
+{
+  "name": "prototype-driven-development",
+  "owner": {
+    "name": "hoshiori-dev"
+  },
+  "description": "GUI Prototype-Driven Development plugin with 4 portable skills and 3 zero-dependency Python scripts: PDD-only repo guardrails, uncertainty-driven stage routing, isolated visual and functional prototyping, and Chinese-wall clean-room spec handoff.",
+  "plugins": [
+    {
+      "name": "prototype-driven-development",
+      "source": "./",
+      "description": "GUI Prototype-Driven Development plugin with 4 portable skills and 3 zero-dependency Python scripts: PDD-only repo guardrails, uncertainty-driven stage routing, isolated visual and functional prototyping, and Chinese-wall clean-room spec handoff."
+    }
+  ]
+}

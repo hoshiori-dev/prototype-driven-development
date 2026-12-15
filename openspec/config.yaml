@@ -1,0 +1,8 @@
+schema: spec-driven
+
+context: |
+  Target runtime: Agent Plugins v1.0.0 Portable Floor only (claude-code, codex, antigravity).
+  Shipped surfaces under skills/ map 1:1 to living specs under openspec/specs/skill/:
+  global invariants in openspec/specs/skill/spec.md and per-skill behavior in openspec/specs/skill/<skill>/spec.md.
+  Keep shipped skills free of MCP servers, packaged agents, client tool names, external Python packages, and symlinks.
+  Keep repository automation specs-optional unless the change modifies shipped plugin or script contracts.

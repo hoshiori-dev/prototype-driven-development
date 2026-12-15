@@ -1,0 +1,61 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-symlinks
+      - id: check-json
+        exclude: '(^|/)devcontainer\.json$|\.jsonc$'
+      - id: check-yaml
+      - id: check-toml
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: gen-check
+        name: generated client files are current (just gen --check)
+        entry: just gen --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: mark-internal-skills-check
+        name: internal skills marked (just mark-internal-skills --check)
+        entry: just mark-internal-skills --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: validate
+        name: plugin and skills pass validation (just validate)
+        entry: just validate
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: harness-check
+        name: harness invariants and links pass (just harness-check)
+        entry: just harness-check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: ruff-check
+        name: ruff check (Python scripts and tests)
+        entry: uvx ruff@0.15.0 check --extend-select BLE001,S110
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format --check (Python scripts and tests)
+        entry: uvx ruff@0.15.0 format --check
+        language: system
+        types: [python]
+      - id: betterleaks
+        name: betterleaks (secrets in staged files)
+        entry: betterleaks dir --no-banner --redact
+        language: system
+        pass_filenames: true

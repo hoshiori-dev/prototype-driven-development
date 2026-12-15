@@ -1,0 +1,43 @@
+name: Set up tools
+description: Installs pinned uv, Python 3.12, just, and optional pre-commit and betterleaks binaries for CI jobs.
+inputs:
+  pre-commit:
+    description: Install pre-commit ("true" or "false").
+    default: "false"
+  betterleaks:
+    description: Install betterleaks ("true" or "false").
+    default: "false"
+  openspec:
+    description: Install openspec CLI ("true" or "false").
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        python-version: "3.12"
+    - name: Install just
+      shell: bash
+      run: uv tool install rust-just==1.59.0
+    - name: Install pre-commit
+      if: inputs.pre-commit == 'true'
+      shell: bash
+      run: uv tool install pre-commit==4.7.0
+    - name: Install openspec
+      if: inputs.openspec == 'true'
+      shell: bash
+      run: npm install -g @fission-ai/openspec@2.3.0
+    - name: Install betterleaks
+      if: inputs.betterleaks == 'true'
+      shell: bash
+      env:
+        VERSION: "1.9.0"
+        SHA256: "f8b185a39ffcece2a1ca82bf3a4e7435cd81963ffd16b7a9128daf75f35f6de7"
+      run: |
+        set -euo pipefail
+        url="https://github.com/betterleaks/betterleaks/releases/download/v${VERSION}/betterleaks_${VERSION}_linux_x64.tar.gz"
+        curl -sSfL "$url" -o /tmp/betterleaks.tar.gz
+        echo "${SHA256}  /tmp/betterleaks.tar.gz" | sha256sum -c -
+        mkdir -p "$HOME/.local/bin"
+        tar -xzf /tmp/betterleaks.tar.gz -C "$HOME/.local/bin" betterleaks
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"

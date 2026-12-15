@@ -1,0 +1,13 @@
+# Secret-scan configuration: default rules minus local build/cache output.
+# Commits are scanned by `just secrets-commits`.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "build output and local caches, ignored by git"
+paths = [
+  '''^dist/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.pytest_cache/''',
+  '''(^|/)\.ruff_cache/''',
+]

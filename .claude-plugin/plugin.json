@@ -1,0 +1,25 @@
+{
+  "name": "prototype-driven-development",
+  "version": "0.1.0",
+  "description": "GUI Prototype-Driven Development plugin with 4 portable skills and 3 zero-dependency Python scripts: PDD-only repo guardrails, uncertainty-driven stage routing, isolated visual and functional prototyping, and Chinese-wall clean-room spec handoff.",
+  "author": {
+    "name": "hoshiori-dev",
+    "url": "https://github.com/hoshiori-dev"
+  },
+  "homepage": "https://github.com/hoshiori-dev/prototype-driven-development",
+  "repository": "https://github.com/hoshiori-dev/prototype-driven-development",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agent-plugins",
+    "prototype-driven-development",
+    "gui",
+    "prototyping",
+    "design-tokens",
+    "chinese-wall",
+    "openspec",
+    "spec-kit",
+    "claude-code",
+    "codex",
+    "antigravity"
+  ]
+}
