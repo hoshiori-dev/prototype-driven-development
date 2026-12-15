@@ -86,40 +86,84 @@ console.log("Contamination gate passed: zero prototype imports or routes in prod
 
 ### Standalone Python Gate Template (Python GUI / Tauri Rust + Mixed Repos)
 
+Adapt roots, extensions, and patterns to match the target repository:
+
 ```python
 #!/usr/bin/env python3
+import os
 from pathlib import Path
 import re
 import sys
 
 ROOT = Path.cwd()
-PROD_ROOTS = [ROOT / "src", ROOT / "app", ROOT / "src-tauri" / "src"]
-BLOCKED = re.compile(
-    r"(?:from\s+\S*(?:prototypes|workbench)\S*\s+import"
-    r"|import\s+\S*(?:prototypes|workbench)\S*"
-    r"|[\"'](?:\.\.?/)*(?:prototypes|workbench|proto)/)"
+PROD_ROOTS = [ROOT / "src", ROOT / "app", ROOT / "lib", ROOT / "src-tauri" / "src"]
+IGNORED_DIRS = {"node_modules", "dist", "target", "__pycache__"}
+PROTO_MOD = r"(?:prototypes|workbench|proto(?:_[A-Za-z0-9_]+)?)"
+PY_IMPORT_RE = re.compile(
+    rf"(?:^\s*from\s+\S*\b{PROTO_MOD}\b\S*\s+import\b"
+    rf"|^\s*from\s+\S+\s+import\s+[^#\n]*\b{PROTO_MOD}\b"
+    rf"|^\s*import\s+[^#\n]*\b{PROTO_MOD}\b"
+    rf"|\b(?:import_module|__import__)\(\s*[\"'][^\"']*\b{PROTO_MOD}\b"
+    r"|[\"'](?!\/)(?:[^\"']*/)?(?:prototypes|workbench|proto)/)"
 )
-EXTS = {".py", ".ts", ".tsx", ".js", ".jsx", ".rs"}
+# Narrow the `.proto` branch if this repo imports raw Protobuf `.proto` schemas.
+JS_IMPORT_RE = re.compile(
+    r"\b(?:(?:from|import)\s+[\"']|(?:require|import)\(\s*[\"'])"
+    r"(?:(?:[^\"']*/)?(?:prototypes|workbench|proto)(?:/|[\"'])"
+    r"|[^\"']*\.proto(?:\.[A-Za-z0-9_-]+)?[\"'])"
+)
+RUST_IMPORT_RE = re.compile(
+    rf"(?:^\s*(?:pub(?:\([^)]*\))?\s+)?(?:use|mod)\s+[^/\n]*\b{PROTO_MOD}\b"
+    r"|\binclude_(?:str|bytes)!\(\s*\"(?:[^\"]*/)?(?:prototypes|workbench|proto)(?:/|\")"
+    r"|#\[path\s*=\s*\"(?:[^\"]*/)?(?:prototypes|workbench|proto)(?:/|\"))"
+)
+PROTO_ROUTE_RE = re.compile(
+    r"[\"'`]/(?:__proto|prototypes|workbench|proto)(?:/|[\"'`])"
+)
+IMPORT_RES = {
+    ".py": PY_IMPORT_RE,
+    ".rs": RUST_IMPORT_RE,
+    **dict.fromkeys(
+        (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"),
+        JS_IMPORT_RE,
+    ),
+}
 
 findings: list[str] = []
 for root in PROD_ROOTS:
     if not root.exists():
         continue
-    for path in root.rglob("*"):
-        if not path.is_file() or path.suffix not in EXTS:
-            continue
-        rel = path.relative_to(ROOT)
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if BLOCKED.search(line):
-                findings.append(
-                    f"{rel}:{lineno}: references prototype/workbench path; "
-                    "remove reference and implement from clean-room spec"
-                )
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in IGNORED_DIRS and not d.startswith(".")
+        )
+        for filename in sorted(filenames):
+            path = Path(dirpath) / filename
+            import_re = IMPORT_RES.get(path.suffix)
+            if import_re is None:
+                continue
+            rel = path.relative_to(ROOT)
+            for lineno, line in enumerate(
+                path.read_text(encoding="utf-8").splitlines(), 1
+            ):
+                if import_re.search(line):
+                    findings.append(
+                        f"{rel}:{lineno}: production file imports/references prototype path -> "
+                        "remove reference and implement from clean-room spec"
+                    )
+                if PROTO_ROUTE_RE.search(line):
+                    findings.append(
+                        f"{rel}:{lineno}: active prototype route/mount in production code -> "
+                        "move route to isolated workbench entrypoint"
+                    )
 
 if findings:
-    print("Contamination gate failed:\n" + "\n".join(f"  - {f}" for f in findings), file=sys.stderr)
+    print(
+        "Contamination gate failed:\n" + "\n".join(f"  - {f}" for f in findings),
+        file=sys.stderr,
+    )
     sys.exit(1)
-print("Contamination gate passed.")
+print("Contamination gate passed: zero prototype imports or routes in production roots.")
 ```
 
 ## 2. `.gitignore` Snippet
