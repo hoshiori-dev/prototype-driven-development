@@ -537,3 +537,131 @@ def test_decision_question_subheading_unresolved_markers(tmp_path: Path) -> None
     res_pass = run_cli(["--repo", str(repo), "--contract-dir", str(contract), "--json"])
     assert res_pass.returncode == 0, res_pass.stdout
     assert json.loads(res_pass.stdout)["ok"] is True
+
+
+def test_manifest_per_state_verification(tmp_path: Path) -> None:
+    repo = tmp_path / "repo_manifest_states"
+    contract = repo / ".agents" / "handoff" / "demo"
+    contract.mkdir(parents=True)
+    (contract / "HANDOFF.md").write_text(CLEAN_SECTIONS, encoding="utf-8")
+
+    # 1. One verified state + three explicitly unverified states must fail
+    partial = tmp_path / "states_partial"
+    partial.mkdir()
+    (partial / "manifest.json").write_text(
+        json.dumps(
+            {
+                "states": {
+                    "default": {"verified": True},
+                    "empty": {"verified": False},
+                    "loading": {"verified": False},
+                    "error": {"verified": False},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_partial = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--contract-dir",
+            str(contract),
+            "--states-dir",
+            str(partial),
+            "--json",
+        ]
+    )
+    assert res_partial.returncode == 1, res_partial.stdout
+    partial_rules = {f["rule"] for f in json.loads(res_partial.stdout)["findings"]}
+    assert "states-missing-core" in partial_rules
+    assert "states-missing-edge-or-manifest" in partial_rules
+
+    # 2. List-form state records with one unverified status must fail
+    list_partial = tmp_path / "states_list_partial"
+    list_partial.mkdir()
+    (list_partial / "manifest.json").write_text(
+        json.dumps(
+            {
+                "states": [
+                    {"state": "default", "status": "human-verified"},
+                    {"state": "empty", "status": "unverified"},
+                    {"state": "loading", "status": "human-verified"},
+                    {"state": "error", "status": "human-verified"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_list = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--contract-dir",
+            str(contract),
+            "--states-dir",
+            str(list_partial),
+            "--json",
+        ]
+    )
+    assert res_list.returncode == 1, res_list.stdout
+    list_rules = {f["rule"] for f in json.loads(res_list.stdout)["findings"]}
+    assert "states-missing-core" in list_rules
+    assert "states-missing-edge-or-manifest" in list_rules
+
+    # 3. Top-level verified flag inherited by bare state list passes
+    inherited_ok = tmp_path / "states_inherited_ok"
+    inherited_ok.mkdir()
+    (inherited_ok / "manifest.json").write_text(
+        json.dumps(
+            {
+                "verified": True,
+                "states": ["default", "empty", "loading", "error"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_ok = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--contract-dir",
+            str(contract),
+            "--states-dir",
+            str(inherited_ok),
+            "--json",
+        ]
+    )
+    assert res_ok.returncode == 0, res_ok.stdout
+    assert json.loads(res_ok.stdout)["ok"] is True
+
+    # 4. Explicit child override under top-level verified: true fails
+    (inherited_ok / "manifest.json").write_text(
+        json.dumps(
+            {
+                "verified": True,
+                "states": {
+                    "default": {"notes": "ok"},
+                    "empty": {"verified": False},
+                    "loading": {"notes": "ok"},
+                    "error": {"notes": "ok"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_override = run_cli(
+        [
+            "--repo",
+            str(repo),
+            "--contract-dir",
+            str(contract),
+            "--states-dir",
+            str(inherited_ok),
+            "--json",
+        ]
+    )
+    assert res_override.returncode == 1, res_override.stdout
+    override_rules = {f["rule"] for f in json.loads(res_override.stdout)["findings"]}
+    assert "states-missing-core" in override_rules
+    assert "states-missing-edge-or-manifest" in override_rules

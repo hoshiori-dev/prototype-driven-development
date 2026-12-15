@@ -488,45 +488,172 @@ def strip_jsonc_comments(text: str) -> str:
     )
 
 
+MANIFEST_VERIFICATION_KEYS = (
+    "verified",
+    "human_verified",
+    "human-verified",
+    "status",
+    "verification",
+    "verification_status",
+    "result",
+)
+MANIFEST_IDENTITY_KEYS = (
+    "state",
+    "name",
+    "id",
+    "cell",
+    "key",
+    "label",
+    "title",
+    "file",
+    "path",
+)
+UNVERIFIED_MANIFEST_RE = re.compile(
+    r"\b(?:unverified|not\s+verified|pending|todo|tbd|open|failed|incomplete)\b"
+)
+
+
+def _classify_verification_text(text: str) -> bool | None:
+    """Return True if text confirms verification, False if unverified, else None."""
+    lv = text.lower().strip()
+    if UNVERIFIED_MANIFEST_RE.search(lv) is not None:
+        return False
+    if (
+        "human-verified" in lv
+        or "human_verified" in lv
+        or re.search(r"\bverified\b", lv) is not None
+    ):
+        return True
+    return None
+
+
+def _container_verification_status(node: dict[object, object]) -> bool | None:
+    """Inspect explicit verification keys directly on a dict; False wins over True."""
+    statuses: list[bool] = []
+    for k, v in node.items():
+        if str(k).lower() not in MANIFEST_VERIFICATION_KEYS:
+            continue
+        if isinstance(v, bool):
+            statuses.append(v)
+        elif isinstance(v, str):
+            classified = _classify_verification_text(v)
+            if classified is not None:
+                statuses.append(classified)
+    if False in statuses:
+        return False
+    if True in statuses:
+        return True
+    return None
+
+
+def _entry_verification_status(node: object) -> bool | None:
+    """Determine verification status of a manifest entry from bool, string, or direct dict fields."""
+    if isinstance(node, bool):
+        return node
+    if isinstance(node, str):
+        return _classify_verification_text(node)
+    if isinstance(node, dict):
+        explicit = _container_verification_status(node)
+        if explicit is not None:
+            return explicit
+        statuses: list[bool] = []
+        for k, v in node.items():
+            if str(k).lower() in MANIFEST_IDENTITY_KEYS:
+                continue
+            if isinstance(v, bool):
+                statuses.append(v)
+            elif isinstance(v, str):
+                classified = _classify_verification_text(v)
+                if classified is not None:
+                    statuses.append(classified)
+        if False in statuses:
+            return False
+        if True in statuses:
+            return True
+    return None
+
+
 def inspect_manifest(
     obj: object,
     found_states: set[str],
     state_names: tuple[str, ...],
 ) -> bool:
-    """Walk manifest.json to record covered states and detect verified/human-verified status."""
-    verified_documented = False
+    """Walk manifest.json to record only verified states and reject partial verification."""
+    verified_any_entry = False
+    saw_unverified_entry = False
 
-    def walk(node: object, parent_key: str = "") -> None:
-        nonlocal verified_documented
+    def walk(
+        node: object,
+        inherited: bool | None = None,
+        context_states: tuple[str, ...] = (),
+    ) -> None:
+        nonlocal verified_any_entry, saw_unverified_entry
         if isinstance(node, dict):
+            container_status = _container_verification_status(node)
+            if container_status is False:
+                saw_unverified_entry = True
+            next_inherited = (
+                container_status if container_status is not None else inherited
+            )
+
+            record_states: list[str] = []
+            for id_key in MANIFEST_IDENTITY_KEYS:
+                for k, v in node.items():
+                    if str(k).lower() == id_key and isinstance(v, str):
+                        lv = v.lower()
+                        for st in state_names:
+                            if st in lv and st not in record_states:
+                                record_states.append(st)
+            if record_states:
+                record_status = _entry_verification_status(node)
+                effective = (
+                    record_status if record_status is not None else next_inherited
+                )
+                if effective is True:
+                    found_states.update(record_states)
+                    verified_any_entry = True
+                else:
+                    saw_unverified_entry = True
+
             for k, v in node.items():
                 lk = str(k).lower()
-                for st in state_names:
-                    if st in lk:
-                        found_states.add(st)
-                if lk in ("verified", "human_verified", "human-verified") and v is True:
-                    verified_documented = True
-                walk(v, lk)
+                if lk in MANIFEST_VERIFICATION_KEYS or lk in MANIFEST_IDENTITY_KEYS:
+                    continue
+                matched_key_states = tuple(st for st in state_names if st in lk)
+                if matched_key_states:
+                    v_status = _entry_verification_status(v)
+                    effective = v_status if v_status is not None else next_inherited
+                    if isinstance(v, (dict, list)) and v_status is None:
+                        if not v:
+                            saw_unverified_entry = True
+                        else:
+                            walk(v, next_inherited, matched_key_states)
+                    elif effective is True:
+                        found_states.update(matched_key_states)
+                        verified_any_entry = True
+                    else:
+                        saw_unverified_entry = True
+                elif isinstance(v, (dict, list)):
+                    walk(v, next_inherited, context_states)
         elif isinstance(node, list):
+            if not node and context_states:
+                saw_unverified_entry = True
             for item in node:
-                walk(item, parent_key)
+                walk(item, inherited, context_states)
         elif isinstance(node, str):
             lv = node.lower()
-            for st in state_names:
-                if st in lv:
-                    found_states.add(st)
-            if (
-                "human-verified" in lv
-                or "human_verified" in lv
-                or (
-                    re.search(r"\bverified\b", lv) is not None
-                    and "unverified" not in lv
-                )
-            ):
-                verified_documented = True
+            matched = tuple(st for st in state_names if st in lv) or context_states
+            if matched:
+                txt_status = _classify_verification_text(lv)
+                effective = txt_status if txt_status is not None else inherited
+                if effective is True:
+                    found_states.update(matched)
+                    verified_any_entry = True
+                else:
+                    saw_unverified_entry = True
 
     walk(obj)
-    return verified_documented
+    return verified_any_entry and not saw_unverified_entry
 
 
 def check_assets(

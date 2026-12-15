@@ -45,8 +45,9 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const PROD_ROOTS = ["src", "app", "packages"];
+// Narrow the `.proto` branch if this repo imports raw Protobuf `.proto` schemas.
 const PROTO_IMPORT_RE =
-  /\b(?:(?:from|import)\s+["']|(?:require|import)\(\s*["'])([^"']*(?:^|\/)(?:prototypes|workbench|proto)(?:\/|["']))/;
+  /\b(?:(?:from|import)\s+["']|(?:require|import)\(\s*["'])([^"']*(?:(?:^|\/)(?:prototypes|workbench|proto)(?:\/|["'])|\.proto(?:\.[A-Za-z0-9_-]+)?["']))/;
 const PROTO_ROUTE_RE = /["'`]\/(?:__proto|prototypes|workbench|proto)(?:\/|["'`])/;
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"]);
 
