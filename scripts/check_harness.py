@@ -94,7 +94,7 @@ SKILL_DIRS: list[str] = [".agents/skills"]
 REQUIRED_PATHS: list[str] = [
     ".agents/knowledge/",
     ".agents/knowledge/environment.md",
-    ".agents/knowledge/premises.md",
+    ".agents/knowledge/harness-decisions.md",
     ".agents/knowledge/verification.md",
     ".agents/knowledge/checks.md",
     ".agents/knowledge/authority.md",
