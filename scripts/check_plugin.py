@@ -1088,7 +1088,7 @@ def check_payload_isolation_and_symlinks(repo: Path, findings: list[Finding]) ->
         "README.md",
         *all_generated_files(),
     ]
-    for rel in payload_roots:
+    for rel in [*payload_roots, "README.zh.md"]:
         p = repo / rel
         if p.is_symlink():
             findings.append(

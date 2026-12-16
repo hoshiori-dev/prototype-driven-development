@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 GEN_SCRIPT = REPO_ROOT / "scripts" / "gen_manifests.py"
 CHECK_SCRIPT = REPO_ROOT / "scripts" / "check_plugin.py"
 DIST_SCRIPT = REPO_ROOT / "scripts" / "build_dist.py"
+CHECK_DIST_SCRIPT = REPO_ROOT / "scripts" / "check_dist.py"
 
 
 def run_script(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -480,3 +481,64 @@ def test_build_dist_tag_and_missing_file_errors(tmp_path: Path) -> None:
     (repo / "LICENSE").unlink()
     missing_license = run_script(DIST_SCRIPT, "--repo", str(repo))
     assert missing_license.returncode == 1
+
+
+def test_optional_readme_zh_packaging_and_link_validation(tmp_path: Path) -> None:
+    repo = make_valid_repo(tmp_path, with_script=True)
+    (repo / "README.md").write_text(
+        "# Demo Plugin\n\n[简体中文](README.zh.md) · [LICENSE](LICENSE)\n",
+        encoding="utf-8",
+    )
+    (repo / "README.zh.md").write_text(
+        "# 示例插件\n\n[English](README.md) · [Skill](skills/demo-skill/SKILL.md)\n",
+        encoding="utf-8",
+    )
+
+    assert run_script(CHECK_SCRIPT, "--repo", str(repo)).returncode == 0
+    out_dir = tmp_path / "dist_out"
+    build_ok = run_script(
+        DIST_SCRIPT, "--repo", str(repo), "--out-dir", str(out_dir), "--json"
+    )
+    assert build_ok.returncode == 0, build_ok.stderr
+    assert "README.zh.md" in json.loads(build_ok.stdout)["files"]
+
+    with zipfile.ZipFile(out_dir / "demo-plugin-0.1.0.zip", "r") as zf:
+        assert "demo-plugin/README.zh.md" in zf.namelist()
+    with tarfile.open(out_dir / "demo-plugin-0.1.0.tar.gz", "r:gz") as tf:
+        assert "demo-plugin/README.zh.md" in tf.getnames()
+
+    dist_ok = run_script(
+        CHECK_DIST_SCRIPT, "--repo", str(repo), "--dist-dir", str(out_dir), "--json"
+    )
+    assert dist_ok.returncode == 0, dist_ok.stdout + dist_ok.stderr
+    assert json.loads(dist_ok.stdout)["ok"] is True
+
+    # Broken internal link in README.zh.md must be caught by check_dist.py
+    (repo / "README.zh.md").write_text(
+        "# 示例插件\n\n参见 [AGENTS](AGENTS.md)。\n", encoding="utf-8"
+    )
+    assert (
+        run_script(
+            DIST_SCRIPT, "--repo", str(repo), "--out-dir", str(out_dir)
+        ).returncode
+        == 0
+    )
+    bad_zh = run_script(
+        CHECK_DIST_SCRIPT, "--repo", str(repo), "--dist-dir", str(out_dir), "--json"
+    )
+    assert bad_zh.returncode == 1
+    findings = json.loads(bad_zh.stdout)["findings"]
+    assert any(
+        f["rule"] == "readme-broken-link" and "README.zh.md:" in f["target"]
+        for f in findings
+    )
+
+    # Symlinked README.zh.md must be rejected by both build_dist.py and check_plugin.py
+    (repo / "README.zh.md").unlink()
+    (repo / "README.zh.md").symlink_to(repo / "README.md")
+    assert run_script(DIST_SCRIPT, "--repo", str(repo)).returncode == 1
+    sym_check = run_script(CHECK_SCRIPT, "--repo", str(repo), "--json")
+    assert sym_check.returncode == 1
+    assert "payload-symlink" in {
+        f["rule"] for f in json.loads(sym_check.stdout)["findings"]
+    }

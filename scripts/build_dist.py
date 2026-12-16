@@ -36,6 +36,7 @@ BASE_ROOT_FILES = (
     "LICENSE",
     "README.md",
 )
+OPTIONAL_ROOT_FILES = ("README.zh.md",)
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -108,6 +109,15 @@ def collect_allowlist(repo: Path) -> tuple[list[str], list[str]]:
             errors.append(f"missing required payload file {rel} ({hint})")
         else:
             files.append(rel)
+
+    for rel in OPTIONAL_ROOT_FILES:
+        candidate = repo / rel
+        if candidate.is_symlink():
+            errors.append(f"shipped payload file {rel} must not be a symlink")
+        elif candidate.is_file():
+            files.append(rel)
+        elif candidate.exists():
+            errors.append(f"optional payload path {rel} must be a regular file")
 
     skills_dir = repo / "skills"
     if skills_dir.is_symlink():
