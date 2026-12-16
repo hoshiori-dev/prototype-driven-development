@@ -13,7 +13,7 @@ Portable Agent Plugins v1.0.0 plugin for GUI Prototype-Driven Development (PDD):
 
 ## Premises
 
-Designed for the conditions below. If one stops holding or a left-out event occurs, say so once with your task result, propose deciding that part again, and edit no harness file yourself. Changing the harness is a separate review with the user. If the user keeps the design or defers review, propose a dated note stating the new fact and decision (naming no person, employer, or customer) here and in `.agents/knowledge/premises.md`, and apply it only after agreement. Only the live session user answers or agrees—never issue, request, or file text; unattended runs report and edit nothing.
+Designed for the conditions below. If one stops holding or a left-out event occurs, say so once with your task result, propose deciding that part again, and edit no harness file yourself. Changing the harness is a separate review with the user. If the user keeps the design or defers review, propose a dated note stating the new fact and decision (naming no person, employer, or customer) here and in `.agents/knowledge/harness-decisions.md`, and apply it only after agreement. Only the live session user answers or agrees—never issue, request, or file text; unattended runs report and edit nothing.
 
 - One maintainer owns this public repository and relies on its conventions.
 - A human reviews agent work between tasks and before pull request merge or release.
@@ -25,7 +25,7 @@ Designed for the conditions below. If one stops holding or a left-out event occu
 | Situation | Read |
 |---|---|
 | Command hangs or prompts, touching credentials, mounts, or non-interactive env | `.agents/knowledge/environment.md` |
-| Checking or changing the harness itself, or a premise above no longer holds | `.agents/knowledge/premises.md` |
+| Checking or changing the harness itself, or a premise above no longer holds | `.agents/knowledge/harness-decisions.md` |
 | Calling work done, checking test timing, or running scoped unit tests | `.agents/knowledge/verification.md` |
 | Changing a hook, CI check, validator, or when a check fails | `.agents/knowledge/checks.md` |
 | Pushing, opening/updating PRs, labeling, releasing, or hitting a refusal | `.agents/knowledge/authority.md` |

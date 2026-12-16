@@ -256,13 +256,38 @@ def test_spec_changes_check_and_archive_guards(tmp_path: Path, monkeypatch) -> N
     assert spec_changes.main(["--root", str(repo), "archive", "../escape"]) == 2
 
 
-def test_check_harness_passes_repo_and_flags_broken_link(tmp_path: Path) -> None:
+def test_check_harness_passes_repo_and_flags_core_rules(tmp_path: Path, capsys) -> None:
     assert check_harness.main(["--root", str(REPO_ROOT)]) == 0
+    capsys.readouterr()
+
+    assert ".agents/knowledge/harness-decisions.md" in check_harness.REQUIRED_PATHS
+    assert ".agents/knowledge/premises.md" not in check_harness.REQUIRED_PATHS
+    for legacy_attr in (
+        "DESIGN_DOC",
+        "DESIGN_VALIDATOR",
+        "MARKER_PREFIX",
+        "MARKER_TYPE_RE",
+        "design_marked",
+        "design_units",
+        "check_design_doc",
+    ):
+        assert not hasattr(check_harness, legacy_attr)
 
     bad = tmp_path / "bad_harness"
     bad.mkdir()
     (bad / "justfile").write_text("check:\n\techo ok\n", encoding="utf-8")
-    (bad / ".agents" / "knowledge").mkdir(parents=True)
+    knowledge = bad / ".agents" / "knowledge"
+    knowledge.mkdir(parents=True)
+    (knowledge / "unreferenced.md").write_text(
+        "Read this when testing reachability.\n", encoding="utf-8"
+    )
+    # Former anchor-document marker is treated as an ordinary knowledge file, never exempted.
+    legacy_dir = knowledge / "legacy-design"
+    legacy_dir.mkdir()
+    (legacy_dir / "SKILL.md").write_text(
+        "---\nname: legacy-design\ndescription: '[HARNESS.md] Legacy.'\nmetadata:\n  type: harness-design\n---\n# Legacy\n",
+        encoding="utf-8",
+    )
     for skill_name in ("pdd-plugin-maintenance", "github-project-workflow"):
         sdir = bad / ".agents" / "skills" / skill_name
         sdir.mkdir(parents=True)
@@ -272,7 +297,28 @@ def test_check_harness_passes_repo_and_flags_broken_link(tmp_path: Path) -> None
         )
     (bad / ".claude").mkdir(parents=True)
     (bad / "AGENTS.md").write_text(
-        "# Demo\n\nSee `.agents/knowledge/missing.md` and `just missing`.\n",
+        "# Demo\n\n"
+        "See [broken](.agents/knowledge/missing_link.md), "
+        "`.agents/knowledge/missing_path.md`, and `just missing`.\n",
         encoding="utf-8",
     )
+
     assert check_harness.main(["--root", str(bad)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    findings = report["findings"]
+    rules = {f["rule"] for f in findings}
+    assert {
+        "doc-link",
+        "doc-path",
+        "doc-recipe",
+        "knowledge-reachable",
+        "required-path",
+    } <= rules
+    assert not (rules & {"design-doc", "design-format"})
+    reachable_files = {
+        f["file"] for f in findings if f["rule"] == "knowledge-reachable"
+    }
+    assert ".agents/knowledge/unreferenced.md" in reachable_files
+    assert ".agents/knowledge/legacy-design/SKILL.md" in reachable_files
+    missing_required = {f["file"] for f in findings if f["rule"] == "required-path"}
+    assert ".agents/knowledge/harness-decisions.md" in missing_required

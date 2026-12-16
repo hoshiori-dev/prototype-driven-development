@@ -23,6 +23,6 @@ Walk `AGENTS.md`, every file in `.agents/knowledge/`, every skill under `.agents
 5. Triggers or compatibility workarounds whose condition already resolved (`W1`–`W4` above).
 6. Over-thick constraints that block nothing in practice.
 7. Design drift: check that `plugin-architecture.md`, `spec-workflow.md`, and `platform-settings.md` still reflect reality.
-8. Premises check: verify each condition in `AGENTS.md` and `.agents/knowledge/premises.md` still holds (one maintainer, human review between tasks, specs before shipped changes, multi-year maintenance). Report any premise shift to the user rather than redesigning silently.
+8. Premises check: verify each condition in `AGENTS.md` and `.agents/knowledge/harness-decisions.md` still holds (one maintainer, human review between tasks, specs before shipped changes, multi-year maintenance). Report any premise shift to the user rather than redesigning silently.
 
 Give each finding an explicit disposition (`update`, `reconnect`, `merge`, `thin`, or `delete` with concrete evidence); execute thin/delete only with unambiguous proof or owner approval, then update `Last run:`.
