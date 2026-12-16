@@ -8,17 +8,9 @@
 Tier 1 (always on): every link in the harness documents, and every backticked
 path whose top directory exists, resolves; every backticked task-runner mention (`just test`) names a recipe the
 runner has; every knowledge file is referenced from the entrypoint; every
-mirror pair agrees on the sections that must match; every path the harness
-needs to exist does; the anchor document (the harness design document),
-when the project keeps one, exists and passes the project's own format validator.
+mirror pair agrees on the sections that must match; and every path the harness
+needs to exist does.
 Tier 2 (TIER2 below): skill frontmatter and the entrypoint line budget.
-
-A harness design document is a directory whose SKILL.md carries the type
-marker in its frontmatter: a description that starts with [HARNESS.md], and
-`type: harness-design` under `metadata`. Inside a knowledge directory such a
-directory is one unit: the entrypoint must reference its SKILL.md, and no
-file inside it is checked as a knowledge file. Its inside belongs to the
-format validator. No file inside a design document is ever run.
 
 Usage:
   python3 scripts/check_harness.py [--root PATH] [--full]
@@ -37,8 +29,7 @@ Exit codes:
   0  no finding
   1  one or more findings
   2  bad arguments or an unusable setting (a configured path is missing, a
-     document is not UTF-8, the task runner cannot list its recipes, the
-     design validator cannot be started)
+     document is not UTF-8, the task runner cannot list its recipes)
 """
 
 from __future__ import annotations
@@ -135,8 +126,6 @@ REQUIRED_PATHS: list[str] = [
     "scripts/check_pr.py",
     "scripts/check_publish.py",
 ]
-DESIGN_DOC: str | None = None
-DESIGN_VALIDATOR: list[str] | None = None
 
 BANNED_LEAK_RE = re.compile(
     r"(?:"
@@ -162,11 +151,6 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 HEADING_RE = re.compile(r"^(#{1,6})\s")
 NOT_A_PATH_RE = re.compile(r"[\s<>{}*?$|()\[\]=,;'\"]|://")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-MAIN_FILE = "SKILL.md"
-MARKER_PREFIX = "[HARNESS.md]"
-TOP_KEY_RE = re.compile(r"^([A-Za-z][\w-]*):\s*(.*)$")
-BLOCK_SCALAR_RE = re.compile(r"^[>|][+-]?\d?\s*(#.*)?$")
-MARKER_TYPE_RE = re.compile(r"^\s+type:\s*([\"']?)harness-design\1\s*(#.*)?$")
 MAKE_TARGET_RE = re.compile(r"^([A-Za-z0-9][^$#/\t=:%\s]*):(?!=)")
 
 
@@ -187,8 +171,6 @@ class Settings:
     entrypoint_budget: int
     skill_dirs: list[str]
     required_paths: list[str]
-    design_doc: str | None
-    design_validator: list[str] | None
 
 
 def configured() -> Settings:
@@ -205,8 +187,6 @@ def configured() -> Settings:
         ENTRYPOINT_BUDGET,
         SKILL_DIRS,
         REQUIRED_PATHS,
-        DESIGN_DOC,
-        DESIGN_VALIDATOR,
     )
 
 
@@ -258,57 +238,6 @@ def validate(root: Path, s: Settings) -> None:
             require(root, "MIRROR_PAIRS", rel)
     for rel in s.skill_dirs:
         require(root, "SKILL_DIRS", rel, directory=True)
-    if s.design_validator is not None:
-        if s.design_doc is None:
-            raise ConfigError(
-                "DESIGN_VALIDATOR is set but DESIGN_DOC is None; name the design document or set DESIGN_VALIDATOR = None."
-            )
-        if not s.design_validator:
-            raise ConfigError(
-                "DESIGN_VALIDATOR is an empty list; give the command or set it to None."
-            )
-        for argument in s.design_validator:
-            if inside_design_doc(root, argument, s.design_doc):
-                raise ConfigError(
-                    f"DESIGN_VALIDATOR names {argument}, which lies inside the design document's directory {s.design_doc}: a file a design document carries is a reference copy and is never run in place; copy the validator into this repository's own scripts and name that copy."
-                )
-            inside = skill_directory(root, argument)
-            if inside is not None:
-                raise ConfigError(
-                    f"DESIGN_VALIDATOR names {argument}, which lies inside the skill directory {inside}: a skill directory is installed and replaced from outside this repository, and a file a design document carries is a reference copy; copy the validator into this repository's own scripts and name that copy."
-                )
-
-
-def existing_file(root: Path, argument: str) -> Path | None:
-    """The resolved path of a command argument that names an existing file."""
-    path = Path(argument) if os.path.isabs(argument) else root / argument
-    return path.resolve() if path.is_file() else None
-
-
-def inside_design_doc(root: Path, argument: str, design_doc: str) -> bool:
-    """Whether an existing file argument lies in the design document's
-    directory: what a design document carries is a reference copy, so this
-    repository's checks run their own copy, never the file kept there."""
-    resolved = existing_file(root, argument)
-    return resolved is not None and resolved.is_relative_to(
-        (root / design_doc).resolve()
-    )
-
-
-def skill_directory(root: Path, argument: str) -> str | None:
-    """The skill directory an existing file argument lies in, if any: a skill
-    is installed and replaced from outside, so this repository's checks may
-    not depend on a file inside one. A design document kept anywhere is such
-    a directory too (it holds a SKILL.md), and its files are reference copies."""
-    resolved = existing_file(root, argument)
-    if resolved is None:
-        return None
-    for parent in resolved.parents:
-        if (parent / "SKILL.md").is_file():
-            return parent.as_posix()
-        if parent == root:
-            break  # inside this repository: nothing above its root is a skill
-    return None
 
 
 def outside_fences(text: str) -> list[tuple[int, str]]:
@@ -437,70 +366,8 @@ def check_documents(
                     )
 
 
-def design_marked(main_file: Path) -> bool:
-    """Whether a SKILL.md carries both halves of the type marker of a harness
-    design document. Reads frontmatter lines only, never the body, and needs
-    no YAML library: the description (plain, quoted, or a block scalar) starts
-    with [HARNESS.md], and a `type: harness-design` line sits under `metadata`."""
-    prefix = typed = False
-    key, awaiting_description = None, False
-    try:
-        # Bytes, decoded line by line: nothing after the frontmatter is read.
-        with main_file.open("rb") as handle:
-            if handle.readline().decode("utf-8-sig").strip() != "---":
-                return False
-            for raw in handle:
-                line = raw.decode("utf-8").rstrip("\r\n")
-                if line.strip() == "---":
-                    return prefix and typed
-                top = TOP_KEY_RE.match(line)
-                if top:
-                    key, value = top.group(1), top.group(2).strip()
-                    awaiting_description = False
-                    if key == "description":
-                        if not value or BLOCK_SCALAR_RE.match(value):
-                            awaiting_description = True
-                        else:
-                            prefix = value.lstrip("\"'").startswith(MARKER_PREFIX)
-                elif line[:1] in (" ", "\t") and line.strip():
-                    if awaiting_description:
-                        prefix = line.strip().lstrip("\"'").startswith(MARKER_PREFIX)
-                        awaiting_description = False
-                    elif key == "metadata" and MARKER_TYPE_RE.match(line):
-                        typed = True
-    except UnicodeDecodeError:
-        # Not a design document as far as this reader can tell: the file is
-        # then read as a knowledge file, and that read stops the check.
-        return False
-    return False  # the frontmatter never closes
-
-
-def design_units(root: Path, s: Settings) -> list[str]:
-    """The directories inside a knowledge directory that are one design
-    document each: every one whose SKILL.md carries the type marker, and the
-    configured DESIGN_DOC when it lies there. A marked SKILL.md directly in a
-    knowledge directory makes no unit: it would swallow the whole directory."""
-    bases = [root / os.path.normpath(rel) for rel in s.knowledge_dirs]
-    found: set[Path] = set()
-    for base in bases:
-        for main_file in base.rglob(MAIN_FILE):
-            if (
-                main_file.parent != base
-                and Path(os.path.realpath(main_file)).is_relative_to(root)
-                and main_file.is_file()
-                and design_marked(main_file)
-            ):
-                found.add(main_file.parent)
-    if s.design_doc is not None:
-        doc = root / os.path.normpath(s.design_doc)
-        if (doc / MAIN_FILE).is_file() and any(base in doc.parents for base in bases):
-            found.add(doc)
-    outermost = [d for d in found if not any(o in d.parents for o in found)]
-    return sorted(d.relative_to(root).as_posix() for d in outermost)
-
-
-def knowledge_files(root: Path, s: Settings, units: list[str]) -> list[str]:
-    """Every .md file of the knowledge directories outside a design document."""
+def knowledge_files(root: Path, s: Settings) -> list[str]:
+    """Every .md file of the configured knowledge directories."""
     files = set()
     for rel in s.knowledge_dirs:
         files.update(
@@ -508,13 +375,11 @@ def knowledge_files(root: Path, s: Settings, units: list[str]) -> list[str]:
             for p in (root / os.path.normpath(rel)).rglob("*.md")
             if p.is_file()
         )
-    return sorted(
-        f for f in files if not any(f.startswith(f"{unit}/") for unit in units)
-    )
+    return sorted(files)
 
 
 def check_reachable(
-    root: Path, s: Settings, files: list[str], units: list[str], findings: list[Finding]
+    root: Path, s: Settings, files: list[str], findings: list[Finding]
 ) -> None:
     text = read(root, s.entrypoint)
     base = (root / s.entrypoint).parent
@@ -528,19 +393,6 @@ def check_reachable(
             or (root / rel).resolve() in targets
         )
 
-    for unit in units:
-        main_file = f"{unit}/{MAIN_FILE}"
-        if referenced(main_file):
-            continue
-        findings.append(
-            Finding(
-                main_file,
-                None,
-                "knowledge-reachable",
-                f"is the main file of the harness design document {unit}/, which {s.entrypoint} does not reference.",
-                f"when the document is this project's design, name this file in one line of {s.entrypoint} as the design to open only when the harness is checked or changed; otherwise move the directory out of the knowledge directory or delete it.",
-            )
-        )
     for rel in files:
         if referenced(rel):
             continue
@@ -657,46 +509,7 @@ def check_required_paths(root: Path, s: Settings, findings: list[Finding]) -> No
                 None,
                 "required-path",
                 f"is a {kind} the harness needs to exist, and it does not exist.",
-                "create it, or remove it from REQUIRED_PATHS; where the project keeps an anchor document (DESIGN_DOC), amend that document first.",
-            )
-        )
-
-
-def check_design_doc(root: Path, s: Settings, findings: list[Finding]) -> None:
-    if s.design_doc is None:
-        return
-    if not (root / s.design_doc / MAIN_FILE).is_file():
-        findings.append(
-            Finding(
-                s.design_doc,
-                None,
-                "design-doc",
-                f"is configured as the harness design document, and it is not a directory that holds {MAIN_FILE}.",
-                f"restore the directory and its {MAIN_FILE}, or correct DESIGN_DOC to the directory (never a file) that holds it; or, when the project no longer keeps a design document, set DESIGN_DOC = None and DESIGN_VALIDATOR = None.",
-            )
-        )
-        return
-    if s.design_validator is None:
-        return
-    command = [*s.design_validator, s.design_doc]
-    try:
-        result = subprocess.run(
-            command, cwd=root, capture_output=True, text=True, check=False
-        )
-    except OSError as error:
-        raise ConfigError(
-            f"DESIGN_VALIDATOR could not be started ({' '.join(command)}: {error}); correct the command or set it to None."
-        ) from error
-    if result.returncode != 0:
-        output = (result.stderr.strip() or result.stdout.strip()).splitlines()
-        detail = " | ".join(output[:5]) or "no output"
-        findings.append(
-            Finding(
-                s.design_doc,
-                None,
-                "design-format",
-                f"{' '.join(command)} exited {result.returncode}: {detail}",
-                f"run the command and correct the document in {s.design_doc} until it exits 0.",
+                "create it, or remove it from REQUIRED_PATHS.",
             )
         )
 
@@ -833,14 +646,12 @@ def check_pdd_harness_invariants(
 def run(root: Path, s: Settings) -> list[Finding]:
     validate(root, s)
     findings: list[Finding] = []
-    units = design_units(root, s)
-    files = knowledge_files(root, s, units)
+    files = knowledge_files(root, s)
     docs = list(dict.fromkeys([s.entrypoint, *files, *s.extra_docs]))
     check_documents(root, s, docs, findings)
-    check_reachable(root, s, files, units, findings)
+    check_reachable(root, s, files, findings)
     check_mirrors(root, s, findings)
     check_required_paths(root, s, findings)
-    check_design_doc(root, s, findings)
     check_pdd_harness_invariants(root, files, findings)
     if s.tier2:
         check_tier2(root, s, findings)
