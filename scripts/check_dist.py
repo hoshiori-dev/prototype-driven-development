@@ -43,7 +43,7 @@ FORBIDDEN_PREFIXES = (
     ".betterleaks.toml",
     ".editorconfig",
 )
-BASE_ALLOWED_ROOTS = frozenset({"plugin.json", "LICENSE", "README.md"})
+BASE_ALLOWED_ROOTS = frozenset({"plugin.json", "LICENSE", "README.md", "README.zh.md"})
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_ATTR_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 CODE_SPAN_RE = re.compile(r"`[^`\n]+`")
@@ -179,7 +179,7 @@ def validate_entry_path(
                 target=f"{archive_label}:{raw_name}",
                 rule="archive-unlisted-entry",
                 message=f"entry '{rel}' is outside the explicit plugin payload allowlist.",
-                fix="restrict release packaging to plugin.json, LICENSE, README.md, generated manifests, and skills/.",
+                fix="restrict release packaging to plugin.json, LICENSE, README.md, optional README.zh.md, generated manifests, and skills/.",
             )
         )
     return rel
