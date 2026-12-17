@@ -139,8 +139,7 @@ persistent tokens and `DESIGN.md`, change-level contracts in your repository's n
 | [`gui-prototype`](skills/gui-prototype/SKILL.md) | Explicit or intent-triggered | [`proto_worktree.py`](skills/gui-prototype/scripts/proto_worktree.py) | Manages `proto/<slug>` worktrees and runs Stage 2 visual shells or Stage 3 functional spikes. |
 | [`prototype-handoff`](skills/prototype-handoff/SKILL.md) | Explicit or intent-triggered | [`check_handoff.py`](skills/prototype-handoff/scripts/check_handoff.py), [`archive_proto.py`](skills/prototype-handoff/scripts/archive_proto.py) | Compiles Three-Lifespan contracts, audits anti-anchoring rules, archives prototypes, and emits a clean-room brief. |
 
-<details>
-<summary>Development &amp; Contributing</summary>
+## Development & Contributing
 
 `plugin.json` is the source of truth for plugin metadata; generated client manifests under `.claude-plugin/` and `.agents/plugins/` are updated via `just gen` and never edited by hand.
 See [AGENTS.md](https://github.com/hoshiori-dev/prototype-driven-development/blob/main/AGENTS.md) for repository conventions, harness rules, and workflow policies.
@@ -156,8 +155,6 @@ Run the full suite (fast checks plus deterministic release archives, archive lin
 ```text
 just check
 ```
-
-</details>
 
 ## License
 

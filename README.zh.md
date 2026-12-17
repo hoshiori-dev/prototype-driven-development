@@ -139,8 +139,7 @@ flowchart LR
 | [`gui-prototype`](skills/gui-prototype/SKILL.md) | 显式调用或按意图触发 | [`proto_worktree.py`](skills/gui-prototype/scripts/proto_worktree.py) | 管理 `proto/<slug>` 工作树，构建 Stage 2 视觉原型与 Stage 3 功能原型。 |
 | [`prototype-handoff`](skills/prototype-handoff/SKILL.md) | 显式调用或按意图触发 | [`check_handoff.py`](skills/prototype-handoff/scripts/check_handoff.py), [`archive_proto.py`](skills/prototype-handoff/scripts/archive_proto.py) | 整理三层契约、执行防锚定校验、归档原型并输出净室启动提示词。 |
 
-<details>
-<summary>开发与贡献</summary>
+## 开发与贡献
 
 `plugin.json` 是插件元数据的唯一权威来源；`.claude-plugin/` 与 `.agents/plugins/` 下的客户端清单均由 `just gen` 自动生成，请勿手工修改。
 仓库约定、护栏规则与协作流程见 [AGENTS.md](https://github.com/hoshiori-dev/prototype-driven-development/blob/main/AGENTS.md)。
@@ -156,8 +155,6 @@ just check-fast
 ```text
 just check
 ```
-
-</details>
 
 ## 许可证
 
